@@ -5,9 +5,11 @@ const FALLBACK_MODELS = [
   "gemini-3.5-flash-lite",
 ];
 
+type GenerateContentParams = Parameters<InstanceType<typeof GoogleGenAI>["models"]["generateContent"]>[0];
+
 export async function generateWithFallback(options: {
-  contents: any;
-  config?: any;
+  contents: GenerateContentParams["contents"];
+  config?: GenerateContentParams["config"];
   preferredModel?: string;
 }) {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -24,7 +26,7 @@ export async function generateWithFallback(options: {
       ? [{ role: "user", parts: [{ text: options.contents }] }]
       : options.contents;
 
-  let lastError: any = null;
+  let lastError: unknown = null;
 
   for (const model of models) {
     try {
@@ -37,8 +39,9 @@ export async function generateWithFallback(options: {
       if (response && response.text) {
         return response;
       }
-    } catch (err: any) {
-      console.warn(`Model ${model} failed, trying next fallback model:`, err?.message || err);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : err;
+      console.warn("Model %s failed, trying next fallback model:", model, msg);
       lastError = err;
       continue;
     }

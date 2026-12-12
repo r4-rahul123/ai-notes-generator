@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { useTheme } from "next-themes";
+import { useTheme } from "@/components/ThemeProvider";
 
 interface MermaidRendererProps {
   chart: string;
@@ -75,7 +75,9 @@ export function sanitizeMermaid(code: string): string {
         if (inner.startsWith('"') && inner.endsWith('"') && inner.length >= 2) {
           inner = inner.slice(1, -1);
         }
-        // Replace only unquoted double-quotes to avoid breaking $$ math
+        // Strip errant unmatched quotes the LLM sometimes leaves inside "($$...$$")"
+        inner = inner.replace(/(?<=\$\$)"(?=\s*\)|\s*$)/g, "");
+        // Replace remaining inner double-quotes cleanly so Mermaid never hits nested quote parse errors
         inner = inner.replace(/(?<!\\)"/g, "'").trim();
         // Replace < and > inside KaTeX with KaTeX-safe \lt and \gt macros
         inner = inner.replace(/\$\$([\s\S]*?)\$\$/g, (m: string, math: string) => {
@@ -101,6 +103,7 @@ export function sanitizeMermaid(code: string): string {
         if (inner.startsWith('"') && inner.endsWith('"') && inner.length >= 2) {
           inner = inner.slice(1, -1);
         }
+        inner = inner.replace(/(?<=\$\$)"(?=\s*\)|\s*$)/g, "");
         inner = inner.replace(/(?<!\\)"/g, "'").trim();
         inner = inner.replace(/\$\$([\s\S]*?)\$\$/g, (m: string, math: string) => {
           let safeMath = math.replace(/</g, " \\lt ").replace(/>/g, " \\gt ");
@@ -147,33 +150,42 @@ export default function MermaidRenderer({ chart }: MermaidRendererProps) {
           themeVariables: isDark
             ? {
                 darkMode: true,
-                background: "#0f172a",
-                primaryColor: "#1e293b",
-                primaryTextColor: "#ffffff",
-                primaryBorderColor: "#60a5fa",
-                lineColor: "#93c5fd",
-                secondaryColor: "#1e293b",
-                tertiaryColor: "#0f172a",
-                mainBkg: "#1e293b",
-                nodeBorder: "#60a5fa",
-                clusterBkg: "#0f172a",
-                clusterBorder: "#3b82f6",
-                titleColor: "#ffffff",
-                edgeLabelBackground: "#1e293b",
-                actorTextColor: "#ffffff",
-                actorLineColor: "#93c5fd",
-                signalColor: "#93c5fd",
-                signalTextColor: "#ffffff",
+                background: "#13151C",
+                primaryColor: "#1A1D27",
+                primaryTextColor: "#f4f4f5",
+                nodeTextColor: "#f4f4f5",
+                textColor: "#f4f4f5",
+                labelTextColor: "#f4f4f5",
+                primaryBorderColor: "#14b8a6",
+                lineColor: "#2dd4bf",
+                arrowheadColor: "#2dd4bf",
+                secondaryColor: "#1A1D27",
+                tertiaryColor: "#0E1016",
+                mainBkg: "#1A1D27",
+                nodeBorder: "#14b8a6",
+                clusterBkg: "#0E1016",
+                clusterBorder: "#0d9488",
+                titleColor: "#f4f4f5",
+                edgeLabelBackground: "#0E1016",
+                actorTextColor: "#f4f4f5",
+                actorLineColor: "#2dd4bf",
+                signalColor: "#2dd4bf",
+                signalTextColor: "#f4f4f5",
               }
             : {
                 darkMode: false,
                 background: "#ffffff",
-                primaryColor: "#eff6ff",
-                primaryTextColor: "#0f172a",
-                primaryBorderColor: "#3b82f6",
-                lineColor: "#2563eb",
-                mainBkg: "#f8fafc",
-                nodeBorder: "#3b82f6",
+                primaryColor: "#f0fdfa",
+                primaryTextColor: "#18181b",
+                nodeTextColor: "#18181b",
+                textColor: "#18181b",
+                labelTextColor: "#18181b",
+                primaryBorderColor: "#0f766e",
+                lineColor: "#0d9488",
+                arrowheadColor: "#0d9488",
+                mainBkg: "#faf9f6",
+                nodeBorder: "#0f766e",
+                edgeLabelBackground: "#faf9f6",
               },
           securityLevel: "loose",
           forceLegacyMathML: true,
@@ -210,9 +222,9 @@ export default function MermaidRenderer({ chart }: MermaidRendererProps) {
 
   if (renderError) {
     return (
-      <div className="my-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-600 dark:text-slate-400 overflow-x-auto">
-        <p className="font-bold text-slate-700 dark:text-slate-300 mb-1 font-sans text-xs flex items-center gap-1.5">
-          📊 Flowchart / Concept Map:
+      <div className="my-4 p-4 rounded-xl bg-stone-50 dark:bg-[#0E1016] border border-stone-200 dark:border-[#252836] text-xs font-mono text-zinc-600 dark:text-zinc-400 overflow-x-auto">
+        <p className="font-bold text-zinc-700 dark:text-zinc-300 mb-1 font-sans text-xs">
+          Flowchart / Concept Map (Source)
         </p>
         <pre className="whitespace-pre-wrap">{sanitizeMermaid(chart)}</pre>
       </div>
@@ -222,7 +234,7 @@ export default function MermaidRenderer({ chart }: MermaidRendererProps) {
   return (
     <div
       ref={containerRef}
-      className="mermaid-wrapper w-full text-center overflow-x-auto my-6 p-4 sm:p-6 bg-slate-50/70 dark:bg-white/[0.04] backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.08] rounded-2xl shadow-xs [&_svg]:inline-block [&_svg]:max-w-full [&_svg]:h-auto dark:[&_svg_.edgePath_.path]:!stroke-[#60a5fa] dark:[&_svg_.flowchart-link]:!stroke-[#60a5fa] dark:[&_svg_.marker]:!fill-[#60a5fa] dark:[&_svg_.marker]:!stroke-[#60a5fa] dark:[&_svg_.nodeLabel]:!fill-white dark:[&_svg_.nodeLabel]:!color-white dark:[&_svg_text]:!fill-white dark:[&_svg_.node_rect]:!fill-[#1e293b] dark:[&_svg_.node_rect]:!stroke-[#60a5fa] dark:[&_svg_.node_polygon]:!fill-[#1e293b] dark:[&_svg_.node_polygon]:!stroke-[#60a5fa] dark:[&_svg_.node_circle]:!fill-[#1e293b] dark:[&_svg_.node_circle]:!stroke-[#60a5fa]"
+      className="mermaid-wrapper w-full text-center overflow-x-auto my-6 p-4 sm:p-6 bg-stone-50/70 dark:bg-[#0E1016] border border-stone-200/80 dark:border-[#252836] rounded-2xl shadow-2xs [&_svg]:inline-block [&_svg]:max-w-full [&_svg]:h-auto"
       dangerouslySetInnerHTML={{ __html: svgContent }}
     />
   );

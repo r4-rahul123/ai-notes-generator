@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
@@ -36,51 +36,51 @@ function formatAnswerMarkdown(text: string): string {
 }
 
 // Custom Markdown components for clean answer formatting
-const answerMarkdownComponents = {
-  h1: ({ children }: any) => (
-    <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-4 mb-2">
+const answerMarkdownComponents: Components = {
+  h1: ({ children }) => (
+    <h1 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-zinc-50 mt-4 mb-2">
       {children}
     </h1>
   ),
-  h2: ({ children }: any) => (
-    <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-4 mb-2 flex items-center gap-2">
-      <span className="w-1 h-4 bg-indigo-600 rounded-full inline-block" />
+  h2: ({ children }) => (
+    <h2 className="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-50 mt-4 mb-2 flex items-center gap-2">
+      <span className="w-1 h-4 bg-teal-600 dark:bg-teal-400 rounded-full inline-block" />
       {children}
     </h2>
   ),
-  h3: ({ children }: any) => (
-    <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200 mt-3 mb-1.5">
+  h3: ({ children }) => (
+    <h3 className="text-sm font-semibold text-zinc-800 dark:text-zinc-200 mt-3 mb-1.5">
       {children}
     </h3>
   ),
-  p: ({ children }: any) => (
-    <p className="text-slate-700 dark:text-slate-300 leading-relaxed text-sm sm:text-base mb-3 last:mb-0">
+  p: ({ children }) => (
+    <p className="text-zinc-700 dark:text-zinc-300 leading-relaxed text-sm sm:text-base mb-3 last:mb-0">
       {children}
     </p>
   ),
-  ul: ({ children }: any) => (
+  ul: ({ children }) => (
     <ul className="space-y-2.5 my-3 pl-1">
       {children}
     </ul>
   ),
-  ol: ({ children }: any) => (
-    <ol className="space-y-2.5 my-3 pl-4 list-decimal marker:text-indigo-600 dark:marker:text-indigo-400 marker:font-bold">
+  ol: ({ children }) => (
+    <ol className="space-y-2.5 my-3 pl-4 list-decimal marker:text-teal-600 dark:marker:text-teal-400 marker:font-bold">
       {children}
     </ol>
   ),
-  li: ({ children }: any) => (
-    <li className="flex items-start gap-2.5 text-slate-700 dark:text-slate-300 leading-relaxed text-sm sm:text-base">
-      <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400 mt-2 flex-shrink-0" />
+  li: ({ children }) => (
+    <li className="flex items-start gap-2.5 text-zinc-700 dark:text-zinc-300 leading-relaxed text-sm sm:text-base">
+      <span className="w-1.5 h-1.5 rounded-full bg-teal-500 dark:bg-teal-400 mt-2 flex-shrink-0" />
       <span className="flex-1">{children}</span>
     </li>
   ),
-  strong: ({ children }: any) => (
-    <strong className="font-bold text-slate-900 dark:text-white">
+  strong: ({ children }) => (
+    <strong className="font-bold text-zinc-900 dark:text-zinc-50">
       {children}
     </strong>
   ),
-  pre: ({ children }: any) => <>{children}</>,
-  code: ({ children, className, ...props }: any) => {
+  pre: ({ children }) => <>{children}</>,
+  code: ({ children, className, ...props }) => {
     const isCodeBlock =
       Boolean(className) ||
       (typeof children === "string" && children.includes("\n"));
@@ -90,27 +90,27 @@ const answerMarkdownComponents = {
     }
     return (
       <code
-        className="px-1.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-mono text-xs sm:text-sm border border-blue-200 dark:border-blue-800/60"
+        className="px-1.5 py-0.5 rounded-md bg-stone-100 dark:bg-[#1A1D27] text-teal-800 dark:text-teal-300 font-mono text-xs sm:text-sm border border-stone-200 dark:border-[#252836]"
         {...props}
       >
         {children}
       </code>
     );
   },
-  table: ({ children }: any) => (
-    <div className="my-4 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xs">
-      <table className="w-full text-left text-xs sm:text-sm divide-y divide-slate-200 dark:divide-slate-700 bg-white dark:bg-slate-900">
+  table: ({ children }) => (
+    <div className="my-4 overflow-x-auto rounded-xl border border-stone-200 dark:border-[#252836] shadow-2xs">
+      <table className="w-full text-left text-xs sm:text-sm divide-y divide-stone-200 dark:divide-[#252836] bg-white dark:bg-[#13151C]">
         {children}
       </table>
     </div>
   ),
-  th: ({ children }: any) => (
-    <th className="bg-slate-100 dark:bg-slate-800 px-4 py-3 font-bold text-slate-900 dark:text-white border-r border-slate-200 dark:border-slate-700 last:border-r-0">
+  th: ({ children }) => (
+    <th className="bg-stone-100 dark:bg-[#1A1D27] px-4 py-3 font-bold text-zinc-900 dark:text-zinc-100 border-r border-stone-200 dark:border-[#252836] last:border-r-0">
       {children}
     </th>
   ),
-  td: ({ children }: any) => (
-    <td className="px-4 py-3 text-slate-700 dark:text-slate-300 border-t border-r border-slate-100 dark:border-slate-700/60 last:border-r-0">
+  td: ({ children }) => (
+    <td className="px-4 py-3 text-zinc-700 dark:text-zinc-300 border-t border-r border-stone-100 dark:border-[#252836] last:border-r-0">
       {children}
     </td>
   ),
@@ -146,9 +146,10 @@ export default function ImportantQuestionsSection({
       } else {
         throw new Error(data.error || "Failed to fetch answer");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to fetch answer:", err);
-      setFetchErrors((prev) => ({ ...prev, [idx]: err.message || "Failed to load answer" }));
+      const message = err instanceof Error ? err.message : "Failed to load answer";
+      setFetchErrors((prev) => ({ ...prev, [idx]: message }));
     } finally {
       setLoadingAnswers((prev) => ({ ...prev, [idx]: false }));
     }
@@ -191,17 +192,17 @@ export default function ImportantQuestionsSection({
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-2">
         <div className="flex items-center gap-2.5">
-          <div className="p-1.5 bg-blue-600 text-white rounded-lg shadow-xs">
+          <div className="p-1.5 bg-teal-700 dark:bg-teal-500 text-white dark:text-zinc-950 rounded-lg shadow-xs">
             <HelpCircle className="h-4 w-4" />
           </div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-            Important Exam Questions & Answers
+          <h2 className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-zinc-50">
+            Important Exam Questions &amp; Answers
           </h2>
         </div>
 
         <button
           onClick={allExpanded ? collapseAll : expandAll}
-          className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 self-start sm:self-auto px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 transition-colors"
+          className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 self-start sm:self-auto px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-[#13151C] border border-teal-200 dark:border-[#252836] transition-colors cursor-pointer"
         >
           {allExpanded ? "Collapse All Answers" : "Expand All Answers"}
         </button>
@@ -221,23 +222,23 @@ export default function ImportantQuestionsSection({
           return (
             <div
               key={idx}
-              className="rounded-2xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700/70 shadow-2xs overflow-hidden transition-all"
+              className="rounded-2xl bg-stone-50/80 dark:bg-[#0E1016] border border-stone-200/80 dark:border-[#252836] shadow-2xs overflow-hidden transition-all"
             >
               {/* Question Header Row */}
               <div
                 onClick={() => toggleExpand(idx, questionText, rawAnswer || undefined)}
-                className="p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors select-none"
+                className="p-3.5 sm:p-5 flex items-start sm:items-center justify-between gap-3 sm:gap-4 cursor-pointer hover:bg-stone-100/70 dark:hover:bg-[#171A23] transition-colors select-none"
               >
-                <div className="flex items-center gap-3.5">
-                  <span className="flex-shrink-0 w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold text-xs flex items-center justify-center border border-blue-200 dark:border-blue-900">
+                <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                  <span className="shrink-0 w-7 h-7 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 font-bold text-xs flex items-center justify-center border border-teal-200 dark:border-teal-800/70 mt-0.5 sm:mt-0">
                     Q{idx + 1}
                   </span>
-                  <p className="text-slate-800 dark:text-slate-200 text-base font-semibold leading-relaxed">
+                  <p className="text-zinc-800 dark:text-zinc-200 text-sm sm:text-base font-semibold leading-relaxed min-w-0 flex-1 overflow-x-auto">
                     <MathText>{questionText}</MathText>
                   </p>
                 </div>
 
-                <div className="p-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex-shrink-0 text-slate-500 dark:text-slate-400">
+                <div className="p-1.5 rounded-lg bg-white dark:bg-[#1A1D27] border border-stone-200 dark:border-[#252836] shrink-0 text-zinc-500 dark:text-zinc-400">
                   {isExpanded ? (
                     <ChevronUp className="h-4 w-4" />
                   ) : (
@@ -248,33 +249,33 @@ export default function ImportantQuestionsSection({
 
               {/* Answer Content Dropdown */}
               {isExpanded && (
-                <div className="px-5 pb-5 pt-2 bg-white dark:bg-slate-800/90 border-t border-slate-200/70 dark:border-slate-700/70 animate-fade-in">
-                  <div className="p-4 sm:p-5 rounded-xl bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700/80">
-                    <p className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 flex items-center gap-1.5 mb-3">
-                      <CheckCircle2 className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <div className="px-3.5 sm:px-5 pb-4 sm:pb-5 pt-2 bg-white dark:bg-[#13151C] border-t border-stone-200/70 dark:border-[#252836] animate-fade-in">
+                  <div className="p-3.5 sm:p-5 rounded-xl bg-stone-50/80 dark:bg-[#0E1016] border border-stone-200/80 dark:border-[#252836]">
+                    <p className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400 flex items-center gap-1.5 mb-3">
+                      <CheckCircle2 className="h-4 w-4 text-teal-600 dark:text-teal-400" />
                       Model Answer:
                     </p>
 
                     {isLoading ? (
-                      <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 py-2">
-                        <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
-                        Generating structured model answer...
+                      <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 py-2">
+                        <Loader2 className="h-4 w-4 animate-spin text-teal-600 dark:text-teal-400" />
+                        Preparing model answer...
                       </div>
                     ) : errorMsg ? (
-                      <div className="flex items-center justify-between gap-3 text-xs text-red-600 dark:text-red-400 py-2">
+                      <div className="flex items-center justify-between gap-3 text-xs text-red-600 dark:text-red-400 py-2 flex-wrap">
                         <span>Failed to load answer: {errorMsg}</span>
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             fetchAnswerIfNeeded(idx, questionText, rawAnswer || undefined);
                           }}
-                          className="flex items-center gap-1 px-3 py-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-700 dark:text-slate-200 hover:bg-slate-50 font-medium"
+                          className="flex items-center gap-1 px-3 py-1.5 bg-white dark:bg-[#1A1D27] border border-stone-200 dark:border-[#252836] rounded-md text-zinc-700 dark:text-zinc-200 hover:bg-stone-50 font-medium cursor-pointer"
                         >
                           <RotateCcw className="h-3 w-3" /> Retry
                         </button>
                       </div>
                     ) : (
-                      <div className="prose prose-slate dark:prose-invert max-w-none">
+                      <div className="prose prose-zinc dark:prose-invert max-w-none">
                         <ReactMarkdown
                           remarkPlugins={[remarkMath, remarkGfm]}
                           rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false, output: "html" }]]}

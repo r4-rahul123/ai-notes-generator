@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { GoogleGenAI } from "@google/genai";
-import { searchSimilarChunks, indexDocument } from "@/lib/rag/vectorSearch";
+import { searchSimilarChunks, indexDocument, type RetrievedChunk } from "@/lib/rag/vectorSearch";
 import { generateWithFallback } from "@/lib/gemini";
 import DocumentChunk from "@/lib/models/DocumentChunk";
+import Note from "@/lib/models/Note";
+import { findOrCreateUser } from "@/lib/ensureUser";
 import connectToDatabase from "@/lib/mongoose";
 import mongoose from "mongoose";
 
@@ -26,8 +27,17 @@ export async function POST(req: Request) {
     await connectToDatabase();
 
     // RAG Semantic Vector Retrieval
-    let retrievedChunks: any[] = [];
+    let retrievedChunks: RetrievedChunk[] = [];
     if (noteId && mongoose.Types.ObjectId.isValid(noteId)) {
+      const user = await findOrCreateUser(clerkId);
+      const ownedNote = await Note.findById(noteId).select("userId").lean();
+      if (!ownedNote) {
+        return NextResponse.json({ error: "Note not found" }, { status: 404 });
+      }
+      if (ownedNote.userId.toString() !== user._id.toString()) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+
       try {
         // Check if chunks already exist; if not, index on-the-fly
         const existingCount = await DocumentChunk.countDocuments({
@@ -36,7 +46,12 @@ export async function POST(req: Request) {
 
         if (existingCount === 0) {
           const textToIndex = `${noteContext.title}\n\n${noteContext.summary}\n\n${noteContext.content}\n\n${noteContext.shortNotes}`;
-          await indexDocument(noteId, clerkId, textToIndex, `${noteContext.topic}.pdf`);
+          await indexDocument(
+            noteId,
+            user._id.toString(),
+            textToIndex,
+            `${noteContext.topic}.pdf`
+          );
         }
 
         retrievedChunks = await searchSimilarChunks(noteId, message, 3);
@@ -50,7 +65,7 @@ export async function POST(req: Request) {
       retrievedChunks.length > 0
         ? retrievedChunks
             .map(
-              (c, i) =>
+              (c) =>
                 `[Source Section #${c.chunkIndex + 1} (Similarity: ${Math.round(
                   c.similarity * 100
                 )}%)]:\n${c.text}`
@@ -96,10 +111,10 @@ INSTRUCTIONS:
     }));
 
     return NextResponse.json({ reply, ragSources });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Chat API Error:", error);
     return NextResponse.json(
-      { error: error.message || "Failed to get response" },
+      { error: "Failed to get response" },
       { status: 500 }
     );
   }

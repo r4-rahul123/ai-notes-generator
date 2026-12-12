@@ -11,10 +11,14 @@ interface PDFExportButtonProps {
   topic?: string;
   classLevel?: string;
   createdAt?: string;
+  label?: string;
+  size?: "default" | "sm" | "lg" | "icon";
 }
 
 export default function PDFExportButton({
   noteId,
+  label = "Download PDF",
+  size = "default",
 }: PDFExportButtonProps) {
   const handleDirectDownload = async () => {
     if (!noteId) {
@@ -24,12 +28,16 @@ export default function PDFExportButton({
 
     // Native browser print gives the best quality for KaTeX math, Mermaid
     // diagrams, and complex UI — vector output, selectable text, and the
-    // print stylesheet renders Q&A + MCQ solutions (no options).
-    const isNotePage =
+    // print stylesheet renders Q&A + MCQ solutions cleanly even in dark mode.
+    const isPrintableNoteView =
       typeof window !== "undefined" &&
-      window.location.pathname.includes(`/notes/${noteId}`);
+      (window.location.pathname.includes(`/notes/${noteId}`) ||
+        window.location.pathname.includes(`/share/${noteId}`));
 
-    if (isNotePage) {
+    if (isPrintableNoteView) {
+      if (document.fonts?.ready) {
+        await document.fonts.ready;
+      }
       window.print();
     } else {
       window.open(`/notes/${noteId}?print=true`, "_blank");
@@ -40,10 +48,11 @@ export default function PDFExportButton({
     <Button
       onClick={handleDirectDownload}
       variant="outline"
-      className="gap-2 font-semibold bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-700 shadow-2xs transition-all active:scale-95"
+      size={size}
+      className="gap-1.5 font-semibold bg-white dark:bg-[#1A1D27] hover:bg-teal-50 dark:hover:bg-[#232735] text-zinc-800 dark:text-zinc-200 border-stone-200 dark:border-[#252836] shadow-2xs transition-all active:scale-95"
     >
-      <FileDown className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-      <span>Download PDF</span>
+      <FileDown className="h-4 w-4 text-teal-700 dark:text-teal-400" />
+      <span>{label}</span>
     </Button>
   );
 }

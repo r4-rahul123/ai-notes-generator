@@ -2,7 +2,6 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -12,6 +11,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
 import ShareNoteButton from "@/components/ShareNoteButton";
 import PDFExportButton from "@/components/PDFExportButton";
 import {
@@ -22,15 +22,11 @@ import {
   Search,
   Trophy,
   Target,
-  Sparkles,
+  GitBranch,
   BookOpen,
   SlidersHorizontal,
-  Flame,
   ListFilter,
-  CheckCircle2,
   X,
-  LineChart,
-  BrainCircuit,
   Trash2,
 } from "lucide-react";
 
@@ -42,7 +38,7 @@ interface NoteItem {
   summary: string;
   createdAt: string | Date;
   mermaidCharts?: string[];
-  mcqs?: any[];
+  mcqs?: unknown[];
   quizAttempts?: Array<{
     score: number;
     total: number;
@@ -59,7 +55,6 @@ export default function DashboardClient({
   initialNotes,
   userCredits,
 }: DashboardClientProps) {
-  const router = useRouter();
   const [notesList, setNotesList] = useState<NoteItem[]>(initialNotes);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedLevel, setSelectedLevel] = useState("all");
@@ -74,13 +69,14 @@ export default function DashboardClient({
       const res = await fetch(`/api/notes/${noteId}`, { method: "DELETE" });
       if (res.ok) {
         setNotesList((prev) => prev.filter((n) => n._id !== noteId));
+        toast.success("Note deleted.");
       } else {
         const data = await res.json();
-        alert(data.error || "Failed to delete note");
+        toast.error(data.error || "Failed to delete note");
       }
     } catch (err) {
       console.error(err);
-      alert("Something went wrong");
+      toast.error("Something went wrong");
     } finally {
       setIsDeleting(null);
     }
@@ -176,114 +172,114 @@ export default function DashboardClient({
     <div className="min-h-screen relative">
       <div className="container max-w-6xl mx-auto py-10 px-4">
         {/* ── Top Header Bar ── */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4 animate-fade-in-up">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 sm:mb-8 gap-4 animate-fade-in-up">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-semibold mb-2">
-              <Flame className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
-              Student Learning Space
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-slate-900 to-slate-600 dark:from-white dark:to-slate-300 bg-clip-text text-transparent drop-shadow-sm">
+            <p className="text-xs font-mono uppercase tracking-widest text-teal-700 dark:text-teal-400 font-semibold mb-1.5">
+              Personal Archive
+            </p>
+            <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50">
               Study Dashboard
             </h1>
-            <p className="text-slate-500 dark:text-slate-400 mt-0.5 text-sm">
+            <p className="text-zinc-600 dark:text-zinc-400 mt-1 text-sm">
               Search, revise, take quizzes, and share your notes
             </p>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center justify-between sm:justify-end gap-3 flex-wrap w-full md:w-auto">
             {/* Credits indicator */}
-            <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-500 font-semibold text-sm px-2">
+            <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-semibold text-sm">
               <Coins className="h-4 w-4" />
               <span>{userCredits} Credits Available</span>
             </div>
             <Link href="/generate">
-              <Button className="gap-2 shadow-md shadow-blue-500/20 font-semibold text-sm">
+              <Button className="h-10 px-4 gap-2 bg-teal-700 hover:bg-teal-800 dark:bg-teal-500 dark:hover:bg-teal-400 dark:text-zinc-950 text-white shadow-xs font-semibold text-sm">
                 <PlusCircle className="h-4 w-4" /> New Note
               </Button>
             </Link>
           </div>
         </div>
 
-        {/* ── 📊 Feature 5: Student Study Analytics Stats Widget ── */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        {/* ── Student Study Analytics Stats Widget ── */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
           {/* Stat 1: Total Notes */}
-          <div className="bg-white dark:bg-white/[0.04] backdrop-blur-xl rounded-2xl p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs hover:shadow-lg transition-all duration-300 hover:-translate-y-1 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-              <BookOpen className="h-6 w-6" />
+          <div className="bg-white dark:bg-[#13151C] rounded-2xl p-3.5 sm:p-5 border border-stone-200/90 dark:border-[#252836] shadow-2xs flex items-center gap-3 sm:gap-4">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 flex items-center justify-center shrink-0">
+              <BookOpen className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
-            <div>
-              <p className="text-2xl font-extrabold text-slate-900 dark:text-white">
+            <div className="min-w-0">
+              <p className="text-xl sm:text-2xl font-extrabold text-zinc-900 dark:text-zinc-50">
                 {analytics.totalNotes}
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                Total Notes Created
+              <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 font-medium leading-tight">
+                Notes Created
               </p>
             </div>
           </div>
 
           {/* Stat 2: Quiz Accuracy */}
-          <div className="bg-white dark:bg-white/[0.04] backdrop-blur-xl rounded-2xl p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs hover:shadow-lg transition-all duration-300 hover:-translate-y-1 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <Target className="h-6 w-6" />
+          <div className="bg-white dark:bg-[#13151C] rounded-2xl p-3.5 sm:p-5 border border-stone-200/90 dark:border-[#252836] shadow-2xs flex items-center gap-3 sm:gap-4">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <Target className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
-            <div>
-              <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+            <div className="min-w-0">
+              <p className="text-xl sm:text-2xl font-extrabold text-emerald-700 dark:text-emerald-400">
                 {analytics.averageAccuracy}%
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                Quiz Avg Accuracy
+              <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 font-medium leading-tight">
+                Avg Accuracy
               </p>
             </div>
           </div>
 
           {/* Stat 3: Quizzes Completed */}
-          <div className="bg-white dark:bg-white/[0.04] backdrop-blur-xl rounded-2xl p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs hover:shadow-lg transition-all duration-300 hover:-translate-y-1 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-              <Trophy className="h-6 w-6 text-amber-500" />
+          <div className="bg-white dark:bg-[#13151C] rounded-2xl p-3.5 sm:p-5 border border-stone-200/90 dark:border-[#252836] shadow-2xs flex items-center gap-3 sm:gap-4">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <Trophy className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
-            <div>
-              <p className="text-2xl font-extrabold text-slate-900 dark:text-white">
+            <div className="min-w-0">
+              <p className="text-xl sm:text-2xl font-extrabold text-zinc-900 dark:text-zinc-50">
                 {analytics.totalAttempts}
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                Quiz Tests Taken
+              <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 font-medium leading-tight">
+                Quizzes Taken
               </p>
             </div>
           </div>
 
           {/* Stat 4: Visual Flowcharts */}
-          <div className="bg-white dark:bg-white/[0.04] backdrop-blur-xl rounded-2xl p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs hover:shadow-lg transition-all duration-300 hover:-translate-y-1 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-              <Sparkles className="h-6 w-6" />
+          <div className="bg-white dark:bg-[#13151C] rounded-2xl p-3.5 sm:p-5 border border-stone-200/90 dark:border-[#252836] shadow-2xs flex items-center gap-3 sm:gap-4">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-stone-100 dark:bg-[#1A1D27] text-zinc-700 dark:text-zinc-300 flex items-center justify-center shrink-0">
+              <GitBranch className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
-            <div>
-              <p className="text-2xl font-extrabold text-slate-900 dark:text-white">
+            <div className="min-w-0">
+              <p className="text-xl sm:text-2xl font-extrabold text-zinc-900 dark:text-zinc-50">
                 {analytics.totalCharts}
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                Visual Flowcharts
+              <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 font-medium leading-tight">
+                Flowcharts
               </p>
             </div>
           </div>
         </div>
 
-        {/* ── 🔍 Feature 3: Search, Filters & Sorting Controls ── */}
-        <div className="bg-white dark:bg-white/[0.04] backdrop-blur-xl rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-white/[0.08] shadow-xs mb-8 space-y-4">
+        {/* ── Search, Filters & Sorting Controls ── */}
+        <div className="bg-white dark:bg-[#13151C] rounded-2xl p-4 sm:p-5 border border-stone-200/90 dark:border-[#252836] shadow-2xs mb-8 space-y-4">
           <div className="flex flex-col sm:flex-row items-center gap-3">
             {/* Search Input */}
             <div className="relative w-full sm:flex-1">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
               <Input
                 type="text"
                 placeholder="Search notes by topic, title, or keywords..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-11 pr-9 py-6 bg-slate-50 dark:bg-white/[0.03] backdrop-blur-md border-slate-200 dark:border-white/[0.1] rounded-2xl text-base shadow-sm focus-visible:ring-indigo-500/50 transition-all duration-300 hover:border-slate-300 dark:hover:border-white/[0.15]"
+                className="pl-10 pr-9 h-11 bg-stone-50 dark:bg-[#1A1D27] border-stone-200 dark:border-[#252836] rounded-xl text-sm shadow-none focus-visible:ring-teal-500/40 transition-colors"
               />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery("")}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    aria-label="Clear search"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -292,12 +288,14 @@ export default function DashboardClient({
 
             {/* Sort Dropdown */}
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <SlidersHorizontal className="h-4 w-4 text-slate-400 shrink-0" />
+              <SlidersHorizontal className="h-4 w-4 text-zinc-400 shrink-0" />
               <select
                 suppressHydrationWarning
                 value={sortBy}
-                onChange={(e: any) => setSortBy(e.target.value)}
-                className="w-full sm:w-auto text-xs font-semibold bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 rounded-xl px-3 py-2.5 outline-none cursor-pointer"
+                onChange={(e) =>
+                  setSortBy(e.target.value as "newest" | "oldest" | "score" | "title")
+                }
+                className="w-full sm:w-auto h-11 text-xs font-semibold bg-stone-50 dark:bg-[#1A1D27] border border-stone-200 dark:border-[#252836] text-zinc-700 dark:text-zinc-200 rounded-xl px-3 outline-none cursor-pointer"
               >
                 <option value="newest">Sort: Newest First</option>
                 <option value="oldest">Sort: Oldest First</option>
@@ -308,8 +306,8 @@ export default function DashboardClient({
           </div>
 
           {/* Level Filter Chips */}
-          <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-slate-100 dark:border-white/[0.08]/60">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 mr-1 flex items-center gap-1">
+          <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-stone-100 dark:border-[#252836]">
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mr-1 flex items-center gap-1">
               <ListFilter className="h-3.5 w-3.5" /> Filter Level:
             </span>
             {classLevels.map((lvl) => (
@@ -319,16 +317,16 @@ export default function DashboardClient({
                 onClick={() => setSelectedLevel(lvl)}
                 className={`text-xs font-semibold px-3 py-1.5 rounded-full transition-all ${
                   selectedLevel === lvl
-                    ? "bg-blue-600 text-white shadow-xs"
-                    : "bg-slate-100 dark:bg-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                    ? "bg-teal-700 dark:bg-teal-500 text-white dark:text-zinc-950 shadow-xs"
+                    : "bg-stone-100 dark:bg-[#1A1D27] text-zinc-600 dark:text-zinc-300 hover:bg-stone-200 dark:hover:bg-[#232735]"
                 }`}
               >
                 {formatLevel(lvl)}
               </button>
             ))}
 
-            <div className="ml-auto flex items-center">
-              <span className="text-xs font-medium text-slate-400 font-mono">
+            <div className="w-full sm:w-auto sm:ml-auto flex items-center pt-1 sm:pt-0">
+              <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400 font-mono">
                 Showing {filteredNotes.length} of {notesList.length}
               </span>
             </div>
@@ -338,28 +336,28 @@ export default function DashboardClient({
         {/* ── Notes Grid ── */}
         {notesList.length === 0 ? (
           /* Empty Notes State */
-          <div className="text-center py-20 bg-white dark:bg-white/[0.04] backdrop-blur-md rounded-3xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs">
-            <FileText className="h-14 w-14 text-slate-300 dark:text-slate-600 mx-auto mb-4" />
-            <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-2">
+          <div className="text-center py-20 bg-white dark:bg-[#13151C] rounded-2xl border border-stone-200/90 dark:border-[#252836] shadow-2xs">
+            <FileText className="h-12 w-12 text-zinc-300 dark:text-zinc-600 mx-auto mb-4" />
+            <h3 className="text-xl font-bold text-zinc-800 dark:text-zinc-200 mb-2">
               No notes created yet
             </h3>
-            <p className="text-sm text-slate-400 dark:text-slate-500 mb-6 max-w-sm mx-auto">
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6 max-w-sm mx-auto">
               Start your study session by generating notes for any topic or textbook.
             </p>
             <Link href="/generate">
-              <Button className="gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold">
+              <Button className="h-10 px-5 gap-2 bg-teal-700 hover:bg-teal-800 dark:bg-teal-500 dark:hover:bg-teal-400 dark:text-zinc-950 text-white font-semibold">
                 Generate Your First Note <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
           </div>
         ) : filteredNotes.length === 0 ? (
           /* Zero Search Results State */
-          <div className="text-center py-16 bg-white dark:bg-white/[0.04] backdrop-blur-md rounded-3xl border border-slate-200/80 dark:border-white/[0.08] shadow-xs space-y-3">
-            <Search className="h-10 w-10 text-slate-300 dark:text-slate-600 mx-auto" />
-            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">
+          <div className="text-center py-16 bg-white dark:bg-[#13151C] rounded-2xl border border-stone-200/90 dark:border-[#252836] shadow-2xs space-y-3">
+            <Search className="h-10 w-10 text-zinc-300 dark:text-zinc-600 mx-auto" />
+            <h3 className="text-lg font-bold text-zinc-800 dark:text-zinc-200">
               No notes matching &quot;{searchQuery}&quot;
             </h3>
-            <p className="text-xs text-slate-400 dark:text-slate-500">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
               Try adjusting your search query or selecting &quot;All Levels&quot;.
             </p>
             <Button
@@ -386,7 +384,7 @@ export default function DashboardClient({
               return (
                 <Card
                   key={note._id}
-                  className="group relative border border-slate-200/80 dark:border-white/[0.1] bg-white dark:bg-white/[0.03] backdrop-blur-2xl rounded-[1.5rem] shadow-xs flex flex-col justify-between overflow-hidden transition-all duration-500 ease-out hover:shadow-2xl hover:shadow-indigo-500/10 dark:hover:shadow-indigo-500/20 hover:-translate-y-1.5 hover:border-indigo-500/30 dark:hover:border-indigo-400/30"
+                  className="group relative border border-stone-200/90 dark:border-[#252836] bg-white dark:bg-[#13151C] rounded-2xl shadow-2xs flex flex-col justify-between overflow-hidden transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 hover:border-teal-600/50 dark:hover:border-teal-500/50"
                 >
                   {/* Delete Button (Top Right) */}
                   <Button
@@ -394,7 +392,7 @@ export default function DashboardClient({
                     size="icon"
                     onClick={() => handleDelete(note._id)}
                     disabled={isDeleting === note._id}
-                    className="absolute top-2 right-2 h-8 w-8 rounded-full text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors z-10"
+                    className="absolute top-2.5 right-2.5 h-8 w-8 rounded-full text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors z-10"
                     title="Delete Note"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -402,69 +400,71 @@ export default function DashboardClient({
 
                   <CardHeader className="pb-3 pt-6">
                     <div className="flex items-center gap-2 mb-2 pr-8">
-                      <span className="text-xs font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 px-2.5 py-0.5 rounded-full border border-blue-200/70 dark:border-blue-800/70 truncate">
+                      <span className="text-xs font-semibold bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-300 px-2.5 py-0.5 rounded-full border border-teal-200/70 dark:border-teal-800/70 truncate">
                         {note.topic}
                       </span>
-                      <span className="text-xs font-semibold bg-slate-100 dark:bg-slate-700/80 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full shrink-0">
-                        {note.classLevel}
+                      <span className="text-xs font-semibold bg-stone-100 dark:bg-[#1A1D27] text-zinc-600 dark:text-zinc-300 px-2.5 py-0.5 rounded-full shrink-0">
+                        {formatLevel(note.classLevel)}
                       </span>
                     </div>
 
-                    <CardTitle className="line-clamp-2 text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
+                    <CardTitle className="line-clamp-2 text-base sm:text-lg font-bold text-zinc-900 dark:text-zinc-50 leading-snug">
                       {note.title}
                     </CardTitle>
                   </CardHeader>
 
                   <CardContent className="pb-4">
-                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 line-clamp-3 leading-relaxed mb-4">
+                    <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 line-clamp-3 leading-relaxed mb-4">
                       {note.summary}
                     </p>
 
                     {/* Quick Stats Badges */}
                     <div className="flex items-center gap-2 flex-wrap text-xs">
                       {bestScore !== null ? (
-                        <span className="inline-flex items-center gap-1 font-bold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        <span className="inline-flex items-center gap-1 font-semibold px-2.5 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                           <Trophy className="h-3 w-3 text-amber-500" />
                           Best: {bestScore}/{maxTotal}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700/60 text-slate-500 dark:text-slate-400">
+                        <span className="inline-flex items-center gap-1 font-medium px-2.5 py-0.5 rounded-lg bg-stone-100 dark:bg-[#1A1D27] text-zinc-500 dark:text-zinc-400">
                           Quiz Unattempted
                         </span>
                       )}
 
                       {note.mermaidCharts && note.mermaidCharts.length > 0 && (
-                        <span className="inline-flex items-center gap-1 font-bold px-2 py-0.5 rounded-md bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
-                          <Sparkles className="h-3 w-3 text-purple-500" />
+                        <span className="inline-flex items-center gap-1 font-semibold px-2.5 py-0.5 rounded-lg bg-stone-100 dark:bg-[#1A1D27] text-zinc-700 dark:text-zinc-300 border border-stone-200 dark:border-[#252836]">
+                          <GitBranch className="h-3 w-3 text-teal-700 dark:text-teal-400" />
                           {note.mermaidCharts.length} Diagrams
                         </span>
                       )}
                     </div>
                   </CardContent>
 
-                  <CardFooter className="pt-3 border-t border-slate-100 dark:border-white/[0.08]/60 flex items-center justify-between gap-2">
+                  <CardFooter className="pt-3 border-t border-stone-100 dark:border-[#252836] flex flex-wrap items-center justify-between gap-2">
                     {/* View Button */}
-                    <Link href={`/notes/${note._id}`} className="flex-1">
+                    <Link href={`/notes/${note._id}`} className="flex-1 min-w-[120px]">
                       <Button
                         size="sm"
                         variant="secondary"
-                        className="w-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600 font-semibold gap-1 text-xs"
+                        className="w-full bg-stone-100 hover:bg-stone-200 dark:bg-[#1A1D27] dark:text-zinc-100 dark:hover:bg-[#232735] font-semibold gap-1 text-xs"
                       >
                         Study Note <ArrowRight className="h-3.5 w-3.5" />
                       </Button>
                     </Link>
 
-                    {/* Share Button (Feature 2) */}
-                    <ShareNoteButton
-                      noteId={note._id}
-                      noteTitle={note.title}
-                      topic={note.topic}
-                      size="sm"
-                      variant="outline"
-                    />
+                    <div className="flex items-center gap-2 shrink-0">
+                      {/* Share Button */}
+                      <ShareNoteButton
+                        noteId={note._id}
+                        noteTitle={note.title}
+                        topic={note.topic}
+                        size="sm"
+                        variant="outline"
+                      />
 
-                    {/* PDF Export Button */}
-                    <PDFExportButton noteId={note._id} />
+                      {/* PDF Export Button */}
+                      <PDFExportButton noteId={note._id} size="sm" label="PDF" />
+                    </div>
                   </CardFooter>
                 </Card>
               );

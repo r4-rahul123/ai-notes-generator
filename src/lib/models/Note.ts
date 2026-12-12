@@ -78,7 +78,7 @@ const NoteSchema = new Schema(
 
 // Prevent stale cached model in Next.js hot reloading
 if (mongoose.models && mongoose.models.Note) {
-  delete (mongoose.models as any).Note;
+  delete (mongoose.models as Record<string, unknown>).Note;
 }
 
 const Note = mongoose.model<INote>("Note", NoteSchema);

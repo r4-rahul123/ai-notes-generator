@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Check, Loader2, Zap, Star, Gift, Sparkles } from "lucide-react";
+import { Check, Loader2, Zap, Star, Gift, Award, ShieldCheck } from "lucide-react";
+import { BRAND_NAME } from "@/components/BrandLogo";
 import { toast } from "sonner";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
@@ -19,13 +20,13 @@ const packages = [
     badge: null,
     popular: false,
     features: [
-      { text: "10 AI Note Generations", active: true },
-      { text: "Interactive Mermaid Flowcharts", active: true },
+      { text: "10 Structured Note Packages", active: true },
+      { text: "Interactive Concept Flowcharts", active: true },
       { text: "Exam Practice MCQs with Scoring", active: true },
       { text: "Full Study PDF Downloads", active: true },
       { text: "Text & PDF Input Support", active: true },
-      { text: "Grounded RAG AI Tutor Chatbot", active: false },
-      { text: "Priority Gemini 3.5 AI Engine", active: false },
+      { text: "In-Note Q&A Assistant", active: true },
+      { text: "Fast Priority Processing", active: false },
     ],
     color: "blue",
   },
@@ -37,17 +38,17 @@ const packages = [
     priceString: "₹119",
     originalPrice: "₹150",
     discount: "21% Off",
-    perCredit: "₹3.9 / note",
+    perCredit: "₹3.97 / note",
     badge: "Most Popular",
     popular: true,
     features: [
-      { text: "30 AI Note Generations", active: true },
-      { text: "Interactive Mermaid Flowcharts", active: true },
+      { text: "30 Structured Note Packages", active: true },
+      { text: "Interactive Concept Flowcharts", active: true },
       { text: "Exam Practice MCQs with Scoring", active: true },
       { text: "High-Res Multi-page PDF Exports", active: true },
-      { text: "Grounded RAG AI Tutor Chatbot", active: true },
-      { text: "Priority Gemini 3.5 AI Engine", active: true },
-      { text: "Unlimited Vector Embeddings", active: false },
+      { text: "In-Note Q&A Assistant", active: true },
+      { text: "Fast Priority Processing", active: true },
+      { text: "Unlimited Document Indexing", active: false },
     ],
     color: "blue",
   },
@@ -63,13 +64,13 @@ const packages = [
     badge: "Best Value",
     popular: false,
     features: [
-      { text: "100 AI Note Generations", active: true },
-      { text: "Interactive Mermaid Flowcharts", active: true },
+      { text: "100 Structured Note Packages", active: true },
+      { text: "Interactive Concept Flowcharts", active: true },
       { text: "Exam Practice MCQs with Scoring", active: true },
       { text: "High-Res Multi-page PDF Exports", active: true },
-      { text: "Grounded RAG AI Tutor Chatbot", active: true },
-      { text: "Priority Gemini 3.5 AI Engine", active: true },
-      { text: "Unlimited Vector Embeddings", active: true },
+      { text: "In-Note Q&A Assistant", active: true },
+      { text: "Fast Priority Processing", active: true },
+      { text: "Unlimited Document Indexing", active: true },
     ],
     color: "purple",
   },
@@ -113,10 +114,14 @@ export default function PricingPage() {
         key: razorpayKey,
         amount: orderData.amount,
         currency: orderData.currency,
-        name: "AI Notes Generator",
+        name: BRAND_NAME,
         description: `Purchase ${pkg.name} (${pkg.credits} credits)`,
         order_id: orderData.orderId,
-        handler: async function (response: any) {
+        handler: async function (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) {
           try {
             const verifyRes = await fetch("/api/razorpay/verify", {
               method: "POST",
@@ -141,17 +146,25 @@ export default function PricingPage() {
           }
         },
         prefill: { name: "Student" },
-        theme: { color: "#2563eb" },
+        theme: { color: "#0f766e" },
       };
 
-      const rzp = new (window as any).Razorpay(options);
-      rzp.on("payment.failed", function (response: any) {
+      type RazorpayInstance = {
+        on: (event: string, cb: (response: { error: { description: string } }) => void) => void;
+        open: () => void;
+      };
+      type RazorpayWindow = Window & {
+        Razorpay: new (opts: typeof options) => RazorpayInstance;
+      };
+
+      const rzp = new (window as unknown as RazorpayWindow).Razorpay(options);
+      rzp.on("payment.failed", function (response) {
         toast.error(response.error.description);
         setLoading(null);
       });
       rzp.open();
-    } catch (error: any) {
-      toast.error(error.message || "Something went wrong");
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Something went wrong");
       setLoading(null);
     }
   };
@@ -159,76 +172,80 @@ export default function PricingPage() {
   return (
     <>
       <Script src="https://checkout.razorpay.com/v1/checkout.js" />
-      <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 py-16 px-4">
+      <div className="min-h-screen py-10 sm:py-16 px-4">
         <div className="max-w-5xl mx-auto">
 
           {/* Welcome Bonus Callout */}
-          <div className="max-w-2xl mx-auto mb-10 p-4 rounded-2xl bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-purple-500/10 border border-blue-200 dark:border-blue-800/60 flex items-center justify-center gap-3 text-center shadow-xs">
-            <Gift className="h-6 w-6 text-blue-600 dark:text-blue-400 flex-shrink-0 animate-bounce" />
-            <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-              🎁 <span className="text-blue-600 dark:text-blue-400 font-bold">First Sign-Up Gift:</span> Every new user gets <span className="underline decoration-blue-500 font-extrabold text-blue-700 dark:text-blue-300">15 FREE Credits</span> automatically!
+          <div className="max-w-2xl mx-auto mb-8 sm:mb-10 p-4 rounded-2xl bg-teal-50/70 dark:bg-[#13151C] border border-teal-200/80 dark:border-[#252836] flex items-center justify-center gap-3 text-center shadow-2xs">
+            <Gift className="h-5 w-5 text-teal-700 dark:text-teal-400 shrink-0" />
+            <p className="text-xs sm:text-sm font-medium text-zinc-700 dark:text-zinc-200">
+              <span className="text-teal-700 dark:text-teal-400 font-bold">Starter Bonus:</span> Every new account receives <span className="font-bold text-zinc-950 dark:text-white underline decoration-teal-500/70 underline-offset-4">15 Free Credits</span> automatically.
             </p>
           </div>
 
           {/* Header */}
-          <div className="text-center mb-14 animate-fade-in-up">
-            <h1 className="text-4xl sm:text-5xl font-extrabold text-slate-900 dark:text-white mb-3">
+          <div className="text-center mb-10 sm:mb-14 animate-fade-in-up">
+            <p className="text-xs font-mono uppercase tracking-widest text-teal-700 dark:text-teal-400 font-semibold mb-2">
+              Simple Credit Packs
+            </p>
+            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50 mb-3">
               Buy Study Credits
             </h1>
-            <p className="text-base sm:text-lg text-slate-500 dark:text-slate-400 max-w-xl mx-auto">
-              1 credit = 1 complete AI study package (Notes + Flowcharts + MCQs + RAG Chat). Credits never expire!
+            <p className="text-sm sm:text-lg text-zinc-600 dark:text-zinc-400 max-w-xl mx-auto">
+              1 credit = 1 complete study sheet (Notes, Flowcharts, MCQs &amp; Note Q&amp;A). Credits never expire.
             </p>
           </div>
 
           {/* Pricing Cards */}
-          <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto items-stretch">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-9 md:gap-7 max-w-4xl mx-auto items-stretch pt-2">
             {packages.map((pkg, i) => (
               <div
                 key={pkg.id}
                 className={`relative flex flex-col rounded-2xl border p-7 sm:p-8 transition-all duration-300 card-hover animate-fade-in-up stagger-${i + 1} ${
                   pkg.popular
-                    ? "border-blue-500 dark:border-blue-500 shadow-xl shadow-blue-500/15 md:-translate-y-2 bg-white dark:bg-slate-800/95 ring-2 ring-blue-500/20"
-                    : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90"
+                    ? "border-teal-600 dark:border-teal-500 shadow-lg shadow-teal-500/10 md:-translate-y-2 bg-white dark:bg-[#13151C] ring-2 ring-teal-500/15"
+                    : "border-stone-200/90 dark:border-[#252836] bg-white dark:bg-[#13151C]"
                 }`}
               >
                 {/* Badges */}
                 {pkg.badge && (
-                  <div className={`absolute -top-3.5 left-1/2 -translate-x-1/2 ${pkg.popular ? "bg-blue-600" : "bg-purple-600"} text-white px-4 py-1 rounded-full text-xs font-bold flex items-center gap-1 shadow-md whitespace-nowrap`}>
-                    {pkg.popular ? <Star className="h-3 w-3 fill-white" /> : <Sparkles className="h-3 w-3 fill-white" />} 
+                  <div className={`absolute -top-3.5 left-1/2 -translate-x-1/2 ${pkg.popular ? "bg-teal-700 dark:bg-teal-500 dark:text-zinc-950" : "bg-zinc-900 dark:bg-amber-500 dark:text-zinc-950"} text-white px-4 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-sm whitespace-nowrap`}>
+                    {pkg.popular ? <Star className="h-3 w-3 fill-current" /> : <Award className="h-3.5 w-3.5" />}
                     {pkg.badge}
                   </div>
                 )}
 
                 <div className="mb-4">
-                  <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-1">{pkg.name}</h2>
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-700/80 text-slate-700 dark:text-slate-300 text-xs font-bold">
-                    ⚡ {pkg.credits} Credits included
+                  <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50 mb-1.5">{pkg.name}</h2>
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-stone-100 dark:bg-[#1A1D27] text-zinc-700 dark:text-zinc-300 text-xs font-bold">
+                    <Zap className="h-3.5 w-3.5 text-amber-500" />
+                    {pkg.credits} Credits included
                   </div>
                 </div>
 
-                <div className="mb-2 flex items-baseline gap-2">
-                  <span className="text-4xl font-extrabold text-slate-900 dark:text-white">{pkg.priceString}</span>
+                <div className="mb-2 flex items-baseline gap-2 flex-wrap">
+                  <span className="text-4xl font-extrabold text-zinc-950 dark:text-zinc-50">{pkg.priceString}</span>
                   {pkg.originalPrice && (
-                    <span className="text-slate-400 dark:text-slate-500 text-base line-through font-medium">
+                    <span className="text-zinc-400 dark:text-zinc-500 text-base line-through font-medium">
                       {pkg.originalPrice}
                     </span>
                   )}
                   {pkg.discount && (
-                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                    <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
                       {pkg.discount}
                     </span>
                   )}
                 </div>
 
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-6">
+                <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-6">
                   {pkg.perCredit} · One-time payment
                 </p>
 
                 <ul className="space-y-3 mb-8 flex-1">
                   {pkg.features.map((f) => (
-                    <li key={f.text} className={`flex items-start gap-2.5 text-xs sm:text-sm ${f.active ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400 dark:text-slate-600 opacity-60'}`}>
-                      <div className={`w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${f.active ? 'bg-green-100 dark:bg-green-950/40' : 'bg-slate-100 dark:bg-slate-800'}`}>
-                        {f.active && <Check className="h-2.5 w-2.5 text-green-600 dark:text-green-400" />}
+                    <li key={f.text} className={`flex items-start gap-2.5 text-xs sm:text-sm ${f.active ? 'text-zinc-700 dark:text-zinc-300' : 'text-zinc-400 dark:text-zinc-600 opacity-60'}`}>
+                      <div className={`w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${f.active ? 'bg-emerald-100 dark:bg-emerald-950/40' : 'bg-stone-100 dark:bg-[#1A1D27]'}`}>
+                        {f.active && <Check className="h-2.5 w-2.5 text-emerald-700 dark:text-emerald-400" />}
                       </div>
                       <span>{f.text}</span>
                     </li>
@@ -238,7 +255,7 @@ export default function PricingPage() {
                 <Button
                   className={`w-full h-11 font-semibold ${
                     pkg.popular
-                      ? "bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/25"
+                      ? "bg-teal-700 hover:bg-teal-800 dark:bg-teal-500 dark:hover:bg-teal-400 dark:text-zinc-950 text-white shadow-sm"
                       : ""
                   }`}
                   variant={pkg.popular ? "default" : "secondary"}
@@ -256,9 +273,10 @@ export default function PricingPage() {
           </div>
 
           {/* Footer note */}
-          <div className="text-center space-y-2 mt-12">
-            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-              🔒 Instant activation · Secure payments powered by Razorpay · Credits never expire
+          <div className="text-center mt-10 sm:mt-12">
+            <p className="inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-zinc-500 dark:text-zinc-400">
+              <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span>Instant activation · Secure payments via Razorpay · Credits never expire</span>
             </p>
           </div>
         </div>

@@ -31,7 +31,7 @@ export default function MathText({ children, className }: MathTextProps) {
         p: ({ children: c }) => <span className={className}>{c}</span>,
       }}
     >
-      {prepareMarkdown(children ?? "")}
+      {prepareMarkdown(children ?? "", { inlineOnly: true })}
     </ReactMarkdown>
   );
 }

@@ -85,6 +85,11 @@ function extractTextFromBuffer(buffer: Buffer): { text: string; pages: number } 
 
 export async function POST(req: Request) {
   try {
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const formData = await req.formData();
     const file = formData.get("file") as File;
 
@@ -138,10 +143,11 @@ export async function POST(req: Request) {
       pages: totalPages,
       fileName: file.name,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("PDF Parse Server Error:", error);
+    const message = error instanceof Error ? error.message : "Unknown error";
     return NextResponse.json(
-      { error: "Failed to parse PDF: " + (error.message || "Unknown error") },
+      { error: "Failed to parse PDF: " + message },
       { status: 500 }
     );
   }

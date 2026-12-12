@@ -8,9 +8,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument), Georgia, serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+  --font-heading: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -85,24 +86,24 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: #0b0c10;
+  --foreground: #f4f4f5;
+  --card: #13151c;
+  --card-foreground: #f4f4f5;
+  --popover: #13151c;
+  --popover-foreground: #f4f4f5;
+  --primary: #14b8a6;
+  --primary-foreground: #090b0f;
+  --secondary: #1b1e28;
+  --secondary-foreground: #f4f4f5;
+  --muted: #181b24;
+  --muted-foreground: #9ca3af;
+  --accent: #1b1e28;
+  --accent-foreground: #f4f4f5;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --border: #252836;
+  --input: #252836;
+  --ring: #14b8a6;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -182,86 +183,440 @@
 
 /* Gradient text */
 .gradient-text {
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  background: linear-gradient(135deg, #0f766e 0%, #18181b 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
+.dark .gradient-text {
+  background: linear-gradient(135deg, #2dd4bf 0%, #f4f4f5 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Subtle architectural study-grid surface */
+.bg-study-grid {
+  background-image: radial-gradient(rgba(24, 24, 27, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.dark .bg-study-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+@media screen {
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-width: 100%;
+    padding: 0.25rem 0;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html.dark .mermaid-wrapper svg .node rect,
+  html.dark .mermaid-wrapper svg .node polygon,
+  html.dark .mermaid-wrapper svg .node circle,
+  html.dark .mermaid-wrapper svg .node ellipse,
+  html.dark .mermaid-wrapper svg .node path,
+  html.dark .mermaid-wrapper svg .actor,
+  html.dark .mermaid-wrapper svg .note,
+  html.dark .mermaid-wrapper svg .entityBox,
+  html.dark .mermaid-wrapper svg .stateGroup rect {
+    fill: #1A1D27 !important;
+    stroke: #14b8a6 !important;
+  }
+
+  html.dark .mermaid-wrapper svg .cluster rect {
+    fill: #0E1016 !important;
+    stroke: #0d9488 !important;
+  }
+
+  html.dark .mermaid-wrapper svg .edgePath .path,
+  html.dark .mermaid-wrapper svg .flowchart-link,
+  html.dark .mermaid-wrapper svg .messageLine0,
+  html.dark .mermaid-wrapper svg .messageLine1,
+  html.dark .mermaid-wrapper svg .actor-line {
+    stroke: #2dd4bf !important;
+  }
+
+  html.dark .mermaid-wrapper svg .marker,
+  html.dark .mermaid-wrapper svg marker path,
+  html.dark .mermaid-wrapper svg .arrowheadPath {
+    fill: #2dd4bf !important;
+    stroke: #2dd4bf !important;
+  }
+
+  html.dark .mermaid-wrapper svg .edgeLabel rect,
+  html.dark .mermaid-wrapper svg .edgeLabel .labelBkg,
+  html.dark .mermaid-wrapper svg .edgeLabel p {
+    background-color: #0E1016 !important;
+    fill: #0E1016 !important;
+  }
+
+  html.dark .mermaid-wrapper svg text,
+  html.dark .mermaid-wrapper svg .nodeLabel,
+  html.dark .mermaid-wrapper svg .edgeLabel,
+  html.dark .mermaid-wrapper svg .cluster-label text,
+  html.dark .mermaid-wrapper svg .cluster-label span,
+  html.dark .mermaid-wrapper svg foreignObject,
+  html.dark .mermaid-wrapper svg foreignObject * {
+    fill: #f4f4f5 !important;
+    color: #f4f4f5 !important;
+  }
+
+  html.dark .mermaid-wrapper svg .node .katex path {
+    fill: #f4f4f5 !important;
+    stroke: #f4f4f5 !important;
+  }
+}
+
 @media print {
   @page {
     size: auto;
-    margin: 15mm 15mm;
-  }
-  
-  * {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-  
-  .no-print, nav, header, footer, button, .chat-section {
-    display: none !important;
-  }
-  
-  body, main, .min-h-screen {
-    background: white !important;
-    color: #000000 !important;
-    margin: 0 !important;
-    padding: 0 !important;
+    margin: 14mm 14mm;
   }
 
-  /* Force high contrast black text for readability in PDF, excluding arbitrary divs/spans that might have custom backgrounds */
-  p, li, td, th, h1, h2, h3, h4, h5, h6, strong, b, em, i, .prose * {
-    color: #000000 !important;
+  :root,
+  html,
+  html.dark,
+  body {
+    color-scheme: light !important;
+    --background: #ffffff !important;
+    --foreground: #0f172a !important;
+    --card: #ffffff !important;
+    --card-foreground: #0f172a !important;
+    --border: #cbd5e1 !important;
+    --muted: #f8fafc !important;
+    --muted-foreground: #334155 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
   }
-  
-  /* Remove shadows, borders, and backgrounds from the main cards to make it look like a pure document */
+
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    animation: none !important;
+    transition: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .no-print,
+  nav,
+  header,
+  footer,
+  button,
+  .chat-section {
+    display: none !important;
+  }
+
+  main,
+  .min-h-screen,
+  .note-print-root,
+  .container,
+  #note-content,
+  .overflow-x-auto,
+  .overflow-hidden {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    overflow: visible !important;
+    transform: none !important;
+  }
+
   .container {
     max-width: 100% !important;
     padding: 0 !important;
     margin: 0 !important;
   }
-  
-  .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xs {
-    box-shadow: none !important;
+
+  /* Reset ALL dark-mode card/surface/badge backgrounds to crisp paper ink */
+  .note-print-root [class*="bg-[#"],
+  .note-print-root [class*="dark:bg-"],
+  .note-print-root [class*="bg-zinc-9"],
+  .note-print-root [class*="bg-slate-9"],
+  .note-print-root [class*="bg-slate-8"],
+  .note-print-root [class*="bg-stone-"],
+  .note-print-root [class*="bg-teal-"],
+  .note-print-root [class*="bg-emerald-"],
+  .note-print-root [class*="bg-amber-950"] {
+    background-color: #ffffff !important;
+    background-image: none !important;
+    border-color: #cbd5e1 !important;
   }
-  
-  /* Improve page breaks */
-  h1, h2, h3 {
-    page-break-after: avoid;
-    break-after: avoid;
+
+  .note-print-root [class*="border-[#"],
+  .note-print-root [class*="dark:border-"] {
+    border-color: #cbd5e1 !important;
   }
-  
-  .prose p, .prose ul, .prose ol {
-    page-break-inside: avoid;
-    break-inside: avoid;
+
+  /* Preserve clean light semantic tints for Summary, Quick Revision, Q&A & MCQ Answers */
+  .note-print-root section.bg-amber-50\/70,
+  .note-print-root section[class*="bg-amber-50"] {
+    background-color: #fffbeb !important;
+    border: 1px solid #fcd34d !important;
   }
-  
-  .mermaid-wrapper, .page-break-inside-avoid {
+
+  .note-print-root .print-summary-box {
+    background-color: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+
+  .note-print-root .print-icon-badge {
+    background-color: #f0fdfa !important;
+    border: 1px solid #99f6e4 !important;
+    color: #0f766e !important;
+  }
+
+  .note-print-root .print-icon-badge svg {
+    color: #0f766e !important;
+    stroke: #0f766e !important;
+  }
+
+  .note-print-root #pdf-questions .bg-slate-50 {
+    background-color: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+
+  .note-print-root #pdf-mcqs .bg-green-50 {
+    background-color: #f0fdf4 !important;
+    border: 1px solid #bbf7d0 !important;
+  }
+
+  /* High-contrast typography (prevents black-on-black or washed-out light-grey text in dark mode) */
+  .note-print-root,
+  .note-print-root p,
+  .note-print-root li,
+  .note-print-root td,
+  .note-print-root th,
+  .note-print-root h1,
+  .note-print-root h2,
+  .note-print-root h3,
+  .note-print-root h4,
+  .note-print-root h5,
+  .note-print-root h6,
+  .note-print-root strong,
+  .note-print-root b,
+  .note-print-root em,
+  .note-print-root i,
+  .note-print-root span,
+  .note-print-root blockquote,
+  .prose * {
+    color: #0f172a !important;
+  }
+
+  .note-print-root #pdf-mcqs .bg-green-50,
+  .note-print-root #pdf-mcqs .bg-green-50 * {
+    color: #14532d !important;
+  }
+
+  .note-print-root .prose blockquote {
+    background-color: #f8fafc !important;
+    border-left: 3px solid #0f766e !important;
+  }
+
+  /* Razor-sharp KaTeX math in black ink (fixes invisible fraction bars / light text in dark mode) */
+  .katex,
+  .katex * {
+    color: #000000 !important;
+  }
+
+  .katex .frac-line,
+  .katex .overline-line,
+  .katex .underline-line,
+  .katex .hline {
+    border-color: #000000 !important;
+    background-color: #000000 !important;
+  }
+
+  .katex-display {
+    overflow: visible !important;
     page-break-inside: avoid;
     break-inside: avoid;
   }
 
-  /* Ensure code blocks wrap nicely and have high contrast in print */
+  /* Mermaid flowcharts & concept maps: force light paper boxes + dark teal strokes + dark text */
+  html .mermaid-wrapper,
+  html.dark .mermaid-wrapper {
+    background-color: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    overflow: visible !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  html .mermaid-wrapper svg,
+  html.dark .mermaid-wrapper svg {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  html .mermaid-wrapper svg .node rect,
+  html .mermaid-wrapper svg .node polygon,
+  html .mermaid-wrapper svg .node circle,
+  html .mermaid-wrapper svg .node ellipse,
+  html .mermaid-wrapper svg .node path,
+  html .mermaid-wrapper svg .actor,
+  html .mermaid-wrapper svg .note,
+  html .mermaid-wrapper svg .entityBox,
+  html .mermaid-wrapper svg .stateGroup rect,
+  html.dark .mermaid-wrapper svg .node rect,
+  html.dark .mermaid-wrapper svg .node polygon,
+  html.dark .mermaid-wrapper svg .node circle,
+  html.dark .mermaid-wrapper svg .node ellipse,
+  html.dark .mermaid-wrapper svg .node path,
+  html.dark .mermaid-wrapper svg .actor,
+  html.dark .mermaid-wrapper svg .note,
+  html.dark .mermaid-wrapper svg .entityBox,
+  html.dark .mermaid-wrapper svg .stateGroup rect {
+    fill: #f8fafc !important;
+    stroke: #0f766e !important;
+  }
+
+  html .mermaid-wrapper svg .cluster rect,
+  html.dark .mermaid-wrapper svg .cluster rect {
+    fill: #f8fafc !important;
+    stroke: #94a3b8 !important;
+  }
+
+  html .mermaid-wrapper svg .edgePath .path,
+  html .mermaid-wrapper svg .flowchart-link,
+  html .mermaid-wrapper svg .messageLine0,
+  html .mermaid-wrapper svg .messageLine1,
+  html .mermaid-wrapper svg .actor-line,
+  html.dark .mermaid-wrapper svg .edgePath .path,
+  html.dark .mermaid-wrapper svg .flowchart-link,
+  html.dark .mermaid-wrapper svg .messageLine0,
+  html.dark .mermaid-wrapper svg .messageLine1,
+  html.dark .mermaid-wrapper svg .actor-line {
+    stroke: #0f766e !important;
+  }
+
+  html .mermaid-wrapper svg .marker,
+  html .mermaid-wrapper svg marker path,
+  html .mermaid-wrapper svg .arrowheadPath,
+  html.dark .mermaid-wrapper svg .marker,
+  html.dark .mermaid-wrapper svg marker path,
+  html.dark .mermaid-wrapper svg .arrowheadPath {
+    fill: #0f766e !important;
+    stroke: #0f766e !important;
+  }
+
+  html .mermaid-wrapper svg .edgeLabel rect,
+  html .mermaid-wrapper svg .edgeLabel .labelBkg,
+  html .mermaid-wrapper svg .edgeLabel p,
+  html.dark .mermaid-wrapper svg .edgeLabel rect,
+  html.dark .mermaid-wrapper svg .edgeLabel .labelBkg,
+  html.dark .mermaid-wrapper svg .edgeLabel p {
+    fill: #ffffff !important;
+    background-color: #ffffff !important;
+  }
+
+  html .mermaid-wrapper svg text,
+  html .mermaid-wrapper svg .nodeLabel,
+  html .mermaid-wrapper svg .edgeLabel,
+  html .mermaid-wrapper svg .cluster-label text,
+  html .mermaid-wrapper svg .cluster-label span,
+  html .mermaid-wrapper svg foreignObject,
+  html .mermaid-wrapper svg foreignObject *,
+  html.dark .mermaid-wrapper svg text,
+  html.dark .mermaid-wrapper svg .nodeLabel,
+  html.dark .mermaid-wrapper svg .edgeLabel,
+  html.dark .mermaid-wrapper svg .cluster-label text,
+  html.dark .mermaid-wrapper svg .cluster-label span,
+  html.dark .mermaid-wrapper svg foreignObject,
+  html.dark .mermaid-wrapper svg foreignObject * {
+    fill: #0f172a !important;
+    color: #0f172a !important;
+  }
+
+  html .mermaid-wrapper svg .node .katex path,
+  html.dark .mermaid-wrapper svg .node .katex path {
+    fill: #000000 !important;
+    stroke: #000000 !important;
+  }
+
+  /* Tables */
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    background-color: #ffffff !important;
+  }
+
+  thead,
+  th {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+
+  td {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+
+  tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* Code blocks and inline code */
+  .note-print-root :not(pre) > code {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+  }
+
+  [class*="bg-slate-900"],
+  [class*="bg-slate-800"] {
+    background-color: #f8fafc !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+    overflow: visible !important;
+  }
+
   pre {
     white-space: pre-wrap !important;
     word-wrap: break-word !important;
-    overflow-x: hidden !important;
-    color: #1e293b !important;
+    overflow: visible !important;
+    color: #0f172a !important;
     background-color: #f8fafc !important;
-    border: 1px solid #e2e8f0 !important;
+    border: 1px solid #cbd5e1 !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
-  
-  code {
-    color: #1e293b !important;
+
+  pre code {
+    color: #0f172a !important;
+    background-color: transparent !important;
     white-space: pre-wrap !important;
     word-wrap: break-word !important;
   }
 
-  /* Make sure dark CodeBlock backgrounds don't wash out text */
-  [class*="bg-slate-900"], [class*="bg-slate-800"] {
-    background-color: #f8fafc !important;
-    color: #1e293b !important;
-    border-color: #e2e8f0 !important;
+  /* Improve page breaks (avoid locking long lists to one page) */
+  h1,
+  h2,
+  h3 {
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+
+  .prose p,
+  .prose li,
+  .prose blockquote,
+  .mermaid-wrapper,
+  .page-break-inside-avoid {
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
 
   .break-before-page {
@@ -284,12 +639,12 @@
   border-radius: 4px;
 }
 .dark ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #2b3040;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #3d4459;
 }
 

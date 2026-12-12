@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { isValidElement, useState } from "react";
 import { Check, Copy } from "lucide-react";
 
 interface CodeBlockProps {
@@ -12,12 +12,14 @@ export default function CodeBlock({ children, className }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
 
   // Extract raw text content from React children
-  const extractText = (node: any): string => {
+  const extractText = (node: React.ReactNode): string => {
     if (typeof node === "string") return node;
     if (typeof node === "number") return String(node);
     if (!node) return "";
     if (Array.isArray(node)) return node.map(extractText).join("");
-    if (node.props && node.props.children) return extractText(node.props.children);
+    if (isValidElement<{ children?: React.ReactNode }>(node) && node.props.children) {
+      return extractText(node.props.children);
+    }
     return "";
   };
 

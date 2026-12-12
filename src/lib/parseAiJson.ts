@@ -10,7 +10,7 @@ import JSON5 from "json5";
  * 4. jsonrepair + JSON5.parse
  * 5. Regex-based key-value extraction fallback
  */
-export function parseAiJson<T = any>(rawText: string): T {
+export function parseAiJson<T = unknown>(rawText: string): T {
   if (!rawText || typeof rawText !== "string") {
     throw new Error("Empty AI response received.");
   }

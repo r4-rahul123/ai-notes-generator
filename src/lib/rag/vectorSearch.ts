@@ -1,5 +1,5 @@
 import connectToDatabase from "@/lib/mongoose";
-import DocumentChunk, { IDocumentChunk } from "@/lib/models/DocumentChunk";
+import DocumentChunk from "@/lib/models/DocumentChunk";
 import { generateEmbedding } from "./embeddings";
 import { recursiveTextSplitter } from "./chunker";
 import { generateBatchEmbeddings } from "./embeddings";
@@ -95,13 +95,18 @@ export async function searchSimilarChunks(
 
   const storedChunks = await DocumentChunk.find({
     noteId: new mongoose.Types.ObjectId(noteId),
-  }).lean();
+  }).lean<{
+    chunkIndex: number;
+    text: string;
+    embedding: number[];
+    metadata?: RetrievedChunk["metadata"];
+  }[]>();
 
   if (!storedChunks || storedChunks.length === 0) {
     return [];
   }
 
-  const scored = storedChunks.map((chunk: any) => {
+  const scored = storedChunks.map((chunk) => {
     const similarity = cosineSimilarity(queryEmbedding, chunk.embedding);
     return {
       chunkIndex: chunk.chunkIndex,

@@ -10,7 +10,7 @@ import {
   Globe,
   X,
   ExternalLink,
-  Sparkles,
+  BookOpen,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -68,7 +68,7 @@ export default function ShareNoteButton({
 
   const handleWhatsAppShare = () => {
     const url = getShareUrl();
-    const message = `📚 Check out these AI Study Notes on "${topic || noteTitle}":\n${url}`;
+    const message = `Check out these NoteCraft study notes on "${topic || noteTitle}":\n${url}`;
     const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, "_blank");
   };
@@ -82,7 +82,7 @@ export default function ShareNoteButton({
         className={`gap-1.5 font-medium transition-all ${className}`}
         title="Share study notes with friends"
       >
-        <Share2 className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+        <Share2 className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
         <span>Share</span>
       </Button>
 
@@ -96,14 +96,14 @@ export default function ShareNoteButton({
           />
 
           {/* Compact Modal Box */}
-          <div className="relative w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-2xl z-10 animate-scale-in text-left">
+          <div className="relative w-full max-w-sm bg-white dark:bg-[#13151C] border border-stone-200 dark:border-[#252836] rounded-2xl p-4 sm:p-5 shadow-2xl z-10 animate-scale-in text-left">
             {/* Top Bar: Title & Close Button */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-[#252836]">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                <div className="w-7 h-7 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 flex items-center justify-center">
                   <Globe className="h-4 w-4" />
                 </div>
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                <h3 className="font-bold text-sm text-zinc-900 dark:text-white">
                   Share Study Note
                 </h3>
               </div>
@@ -112,7 +112,7 @@ export default function ShareNoteButton({
               <button
                 suppressHydrationWarning
                 onClick={() => setIsOpen(false)}
-                className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-7 h-7 rounded-full bg-stone-100 dark:bg-[#1A1D27] hover:bg-stone-200 dark:hover:bg-[#252836] text-zinc-600 dark:text-zinc-300 flex items-center justify-center transition-colors cursor-pointer"
                 title="Close"
               >
                 <X className="h-4 w-4" />
@@ -120,15 +120,15 @@ export default function ShareNoteButton({
             </div>
 
             {/* Note Snippet */}
-            <div className="my-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 flex items-center gap-2.5">
-              <div className="w-6 h-6 rounded-md bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                <Sparkles className="h-3.5 w-3.5" />
+            <div className="my-3 p-2.5 rounded-xl bg-stone-50 dark:bg-[#0E1016] border border-stone-200/70 dark:border-[#252836] flex items-center gap-2.5">
+              <div className="w-6 h-6 rounded-md bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 flex items-center justify-center shrink-0">
+                <BookOpen className="h-3.5 w-3.5" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 truncate">
+                <p className="text-xs font-semibold text-teal-700 dark:text-teal-400 truncate">
                   {topic || "Note"}
                 </p>
-                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 truncate">
                   {noteTitle}
                 </p>
               </div>
@@ -136,21 +136,21 @@ export default function ShareNoteButton({
 
             {/* URL Box with 1-Click Copy */}
             <div className="space-y-1 mb-3">
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-stone-100 dark:bg-[#0E1016] border border-stone-200 dark:border-[#252836]">
                 <input
                   suppressHydrationWarning
                   type="text"
                   readOnly
                   value={getShareUrl()}
-                  className="bg-transparent px-2 text-xs text-slate-700 dark:text-slate-300 w-full outline-none font-mono select-all truncate"
+                  className="bg-transparent px-2 text-xs text-zinc-700 dark:text-zinc-300 w-full outline-none font-mono select-all truncate"
                 />
                 <Button
                   size="sm"
                   onClick={handleCopy}
                   className={`shrink-0 text-xs h-7 px-2.5 font-semibold transition-all ${
                     copied
-                      ? "bg-green-600 hover:bg-green-700 text-white"
-                      : "bg-blue-600 hover:bg-blue-700 text-white"
+                      ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                      : "bg-teal-700 hover:bg-teal-800 dark:bg-teal-500 dark:hover:bg-teal-400 dark:text-zinc-950 text-white"
                   }`}
                 >
                   {copied ? (

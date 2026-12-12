@@ -3,6 +3,8 @@ import { auth } from "@clerk/nextjs/server";
 import connectToDatabase from "@/lib/mongoose";
 import Note from "@/lib/models/Note";
 import User from "@/lib/models/User";
+import DocumentChunk from "@/lib/models/DocumentChunk";
+import mongoose from "mongoose";
 
 export async function DELETE(
   req: Request,
@@ -15,6 +17,9 @@ export async function DELETE(
     }
 
     const { id } = await params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ error: "Note not found" }, { status: 404 });
+    }
     await connectToDatabase();
 
     const note = await Note.findById(id);
@@ -28,13 +33,15 @@ export async function DELETE(
        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
+    await DocumentChunk.deleteMany({ noteId: new mongoose.Types.ObjectId(id) });
     await Note.findByIdAndDelete(id);
 
     return NextResponse.json({ success: true, message: "Note deleted successfully" });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Delete Note API Error:", error);
+    const message = error instanceof Error ? error.message : "Failed to delete note";
     return NextResponse.json(
-      { error: error.message || "Failed to delete note" },
+      { error: message },
       { status: 500 }
     );
   }

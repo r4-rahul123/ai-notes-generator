@@ -1,14 +1,21 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import connectToDatabase from "@/lib/mongoose";
-import User from "@/lib/models/User";
+import { findOrCreateUser } from "@/lib/ensureUser";
 import Razorpay from "razorpay";
 import Transaction from "@/lib/models/Transaction";
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID || "dummy",
-  key_secret: process.env.RAZORPAY_KEY_SECRET || "dummy",
-});
+function getRazorpayClient(): Razorpay | null {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !keySecret || keyId === "dummy" || keySecret === "dummy") {
+    return null;
+  }
+  return new Razorpay({
+    key_id: keyId,
+    key_secret: keySecret,
+  });
+}
 
 const packages = {
   starter: { credits: 10, price: 4900, name: "Starter - 10 Credits (₹4.9/credit)" }, // price in paise (₹49)
@@ -23,6 +30,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const razorpay = getRazorpayClient();
+    if (!razorpay) {
+      return NextResponse.json(
+        { error: "Payment gateway is not configured." },
+        { status: 503 }
+      );
+    }
+
     const { packageId } = await req.json();
     const pkg = packages[packageId as keyof typeof packages];
 
@@ -31,10 +46,7 @@ export async function POST(req: Request) {
     }
 
     await connectToDatabase();
-    let user = await User.findOne({ clerkId });
-    if (!user) {
-      user = await User.create({ clerkId, email: "unknown@placeholder.com", credits: 15 });
-    }
+    const user = await findOrCreateUser(clerkId);
 
     const options = {
       amount: pkg.price,
@@ -57,7 +69,7 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json({ orderId: order.id, amount: order.amount, currency: order.currency });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Razorpay Order Error:", error);
     return NextResponse.json({ error: "Internal Error" }, { status: 500 });
   }

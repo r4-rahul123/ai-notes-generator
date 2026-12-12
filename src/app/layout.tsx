@@ -1,54 +1,82 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { cookies } from "next/headers";
+import {
+  Plus_Jakarta_Sans,
+  Instrument_Serif,
+  JetBrains_Mono,
+} from "next/font/google";
 import "./globals.css";
 import "katex/dist/katex.min.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "@/components/ui/sonner";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import { ThemeProvider } from "@/components/ThemeProvider";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const jakartaSans = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument",
   subsets: ["latin"],
+  weight: ["400"],
+  style: ["normal", "italic"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
-  title: "AI Notes Generator",
-  description: "Generate structured notes, flashcards, and MCQs using AI",
+  title: "NoteCraft — Personal Study & Revision Studio",
+  description:
+    "Turn topics and dense PDF textbooks into structured study guides, Mermaid diagrams, practice MCQs, and grounded RAG chat.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies();
+  const themeCookie = cookieStore.get("theme")?.value;
+  const resolvedCookie = cookieStore.get("theme_resolved")?.value;
+  const initialClass =
+    themeCookie === "dark" || (themeCookie !== "light" && resolvedCookie === "dark")
+      ? "dark"
+      : themeCookie === "light" || resolvedCookie === "light"
+      ? "light"
+      : "";
+
   return (
-    <ClerkProvider>
-      <html
-        lang="en"
-        className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    <html
+      lang="en"
+      className={`${jakartaSans.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable} h-full antialiased ${initialClass}`.trim()}
+      style={
+        initialClass === "dark" || initialClass === "light"
+          ? { colorScheme: initialClass }
+          : undefined
+      }
+      suppressHydrationWarning
+    >
+      <body
+        className="min-h-full flex flex-col bg-[#FAF9F6] dark:bg-[#0B0C10] text-zinc-900 dark:text-zinc-100 transition-colors selection:bg-teal-500/20"
         suppressHydrationWarning
       >
-        <body
-          className="min-h-full flex flex-col bg-white dark:bg-[#030712] text-slate-900 dark:text-slate-100 transition-colors selection:bg-indigo-500/30"
-          suppressHydrationWarning
-        >
-          {/* Subtle Premium Glow for Dark Mode */}
-          <div className="fixed inset-0 z-[-1] pointer-events-none hidden dark:block bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(99,102,241,0.15),rgba(255,255,255,0))]" />
+        <ClerkProvider>
           <ThemeProvider>
             <Navbar />
-            <main className="flex-1">
-              {children}
-            </main>
+            <main className="flex-1">{children}</main>
+            <Footer />
             <Toaster />
           </ThemeProvider>
-        </body>
-      </html>
-    </ClerkProvider>
+        </ClerkProvider>
+      </body>
+    </html>
   );
 }

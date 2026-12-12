@@ -32,7 +32,7 @@ export async function generateEmbedding(text: string): Promise<number[]> {
     }
 
     return values;
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Gemini Embedding Error:", err);
     throw err;
   }

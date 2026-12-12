@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
 import connectToDatabase from "@/lib/mongoose";
 import Note from "@/lib/models/Note";
+import mongoose from "mongoose";
 import { jsPDF } from "jspdf";
 import { convertMathInText, restorePipes } from "@/lib/latexToPlainText";
 
@@ -189,6 +189,9 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ error: "Note not found" }, { status: 404 });
+    }
     await connectToDatabase();
 
     const note = await Note.findById(id).lean();
@@ -232,8 +235,8 @@ export async function GET(
     const titleLineHeight = 22;
     const titleBlockHeight = titleLines.length * titleLineHeight;
 
-    // Left blue accent bar matching dynamic title height
-    doc.setFillColor(37, 99, 235); // Blue #2563eb
+    // Left teal accent bar matching dynamic title height
+    doc.setFillColor(15, 118, 110); // Teal-700 #0f766e
     doc.roundedRect(margin, yPos - 2, 4, titleBlockHeight + 4, 2, 2, "F");
 
     // Render Title Lines
@@ -257,11 +260,11 @@ export async function GET(
     // ── 1. Executive Summary ──
     if (note.summary) {
       checkPageBreak(80);
-      doc.setFillColor(239, 246, 255); // Blue-50
+      doc.setFillColor(240, 253, 250); // Teal-50
       doc.roundedRect(margin, yPos, contentWidth, 22, 4, 4, "F");
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
-      doc.setTextColor(30, 64, 175); // Blue-800
+      doc.setTextColor(17, 94, 89); // Teal-800
       doc.text("EXECUTIVE SUMMARY", margin + 10, yPos + 15);
       yPos += 30;
 
@@ -278,11 +281,11 @@ export async function GET(
     // ── 2. Detailed Notes Content ──
     if (note.content) {
       checkPageBreak(60);
-      doc.setFillColor(243, 232, 255); // Purple-50
+      doc.setFillColor(244, 244, 245); // Zinc-100
       doc.roundedRect(margin, yPos, contentWidth, 22, 4, 4, "F");
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
-      doc.setTextColor(107, 33, 168); // Purple-800
+      doc.setTextColor(24, 24, 27); // Zinc-900
       doc.text("DETAILED STUDY NOTES & CONCEPTS", margin + 10, yPos + 15);
       yPos += 30;
 
@@ -301,53 +304,59 @@ export async function GET(
           // ── Mermaid charts: show a simple placeholder in PDF ──
           if (firstLine === "mermaid") {
             checkPageBreak(36);
-            doc.setFillColor(239, 246, 255);
-            doc.setDrawColor(147, 197, 253);
+            doc.setFillColor(240, 253, 250);
+            doc.setDrawColor(153, 246, 228);
             doc.setLineWidth(0.5);
             doc.roundedRect(margin, yPos, contentWidth, 28, 4, 4, "FD");
             doc.setFont("helvetica", "italic");
             doc.setFontSize(9);
-            doc.setTextColor(37, 99, 235);
+            doc.setTextColor(15, 118, 110);
             doc.text("[ Flowchart / Concept Map — view online for interactive diagram ]", margin + 10, yPos + 18);
             yPos += 40;
           } else {
-            // 💻 Render Code Block in dark IDE style box
+            // Render Code Block with WinAnsi-safe text
             const hasLang = firstLine.length < 20 && !firstLine.includes(" ") && !firstLine.includes("(");
             const lang = hasLang ? firstLine : "code";
-            const codeLines = (hasLang ? lines.slice(1) : lines).join("\n");
+            const rawCode = (hasLang ? lines.slice(1) : lines).join("\n");
+            const codeLines = rawCode
+              .replace(/[\u2018\u2019]/g, "'")
+              .replace(/[\u201C\u201D]/g, '"')
+              .replace(/[\u2013\u2014]/g, "-")
+              .replace(/[^\x00-\xFF]/g, "");
 
             const splitCode = doc.splitTextToSize(codeLines, contentWidth - 24);
             const codeBodyHeight = splitCode.length * 12 + 16;
             const totalBoxHeight = codeBodyHeight + 20;
 
-            checkPageBreak(Math.min(totalBoxHeight, 150));
+            checkPageBreak(Math.min(totalBoxHeight, 180));
 
-            doc.setFillColor(15, 23, 42);
-            doc.setDrawColor(51, 65, 85);
+            doc.setFillColor(248, 250, 252);
+            doc.setDrawColor(203, 213, 225);
             doc.setLineWidth(0.5);
-            doc.roundedRect(margin, yPos, contentWidth, totalBoxHeight, 4, 4, "FD");
+            doc.roundedRect(margin, yPos, contentWidth, Math.min(totalBoxHeight, pageHeight - yPos - 55), 4, 4, "FD");
 
-            doc.setFillColor(30, 41, 59);
+            doc.setFillColor(241, 245, 249);
             doc.rect(margin, yPos, contentWidth, 18, "F");
-
-            doc.setFillColor(239, 68, 68);
-            doc.circle(margin + 10, yPos + 9, 2.5, "F");
-            doc.setFillColor(245, 158, 11);
-            doc.circle(margin + 17, yPos + 9, 2.5, "F");
-            doc.setFillColor(34, 197, 94);
-            doc.circle(margin + 24, yPos + 9, 2.5, "F");
 
             doc.setFont("helvetica", "bold");
             doc.setFontSize(8);
-            doc.setTextColor(148, 163, 184);
-            doc.text(lang.toUpperCase(), margin + 34, yPos + 12);
+            doc.setTextColor(15, 118, 110);
+            doc.text(lang.toUpperCase(), margin + 12, yPos + 12);
 
             doc.setFont("courier", "normal");
             doc.setFontSize(8.5);
-            doc.setTextColor(248, 250, 252);
-            doc.text(splitCode, margin + 12, yPos + 32);
+            doc.setTextColor(15, 23, 42);
+            let lineY = yPos + 32;
+            for (const cLine of splitCode as string[]) {
+              if (lineY > pageHeight - 55) {
+                doc.addPage();
+                lineY = 45;
+              }
+              doc.text(cLine, margin + 12, lineY);
+              lineY += 12;
+            }
 
-            yPos += totalBoxHeight + 14;
+            yPos = lineY + 14;
           }
         } else {
           // Render markdown paragraphs, headers, and tables
@@ -419,7 +428,7 @@ export async function GET(
 
               const lines = doc.splitTextToSize(bulletText, contentWidth - 14);
               checkPageBreak(lines.length * 13 + 4);
-              doc.setFillColor(59, 130, 246);
+              doc.setFillColor(15, 118, 110);
               doc.circle(margin + 4, yPos - 3, 2, "F");
               doc.text(lines, margin + 12, yPos);
               yPos += lines.length * 13 + 4;
@@ -445,13 +454,13 @@ export async function GET(
     // ── Mermaid Charts (if any) ──
     if (note.mermaidCharts && Array.isArray(note.mermaidCharts) && note.mermaidCharts.length > 0) {
       checkPageBreak(50);
-      doc.setFillColor(239, 246, 255);
-      doc.setDrawColor(147, 197, 253);
+      doc.setFillColor(240, 253, 250);
+      doc.setDrawColor(153, 246, 228);
       doc.setLineWidth(0.5);
       doc.roundedRect(margin, yPos, contentWidth, 32, 4, 4, "FD");
       doc.setFont("helvetica", "bold");
       doc.setFontSize(10);
-      doc.setTextColor(37, 99, 235);
+      doc.setTextColor(15, 118, 110);
       doc.text(`Attached Diagrams (${note.mermaidCharts.length})`, margin + 10, yPos + 12);
       
       doc.setFont("helvetica", "italic");
@@ -507,10 +516,11 @@ export async function GET(
       doc.text("IMPORTANT EXAM QUESTIONS & ANSWERS", margin + 10, yPos + 15);
       yPos += 30;
 
-      note.importantQuestions.forEach((item: any, idx: number) => {
-        const isObj = typeof item === "object" && item !== null;
-        const qText = cleanForPdfProse(isObj ? item.question : String(item)).replace(/`/g, "");
-        const aText = cleanForPdfProse(isObj ? item.answer || "" : "").replace(/`/g, "");
+      note.importantQuestions.forEach(
+        (item: string | { question?: string; answer?: string }, idx: number) => {
+          const isObj = typeof item === "object" && item !== null;
+          const qText = cleanForPdfProse(isObj ? item.question || "" : String(item)).replace(/`/g, "");
+          const aText = cleanForPdfProse(isObj ? item.answer || "" : "").replace(/`/g, "");
 
         checkPageBreak(40);
 
@@ -541,15 +551,16 @@ export async function GET(
     // ── 5. Practice MCQs with Options & Solutions ──
     if (note.mcqs && note.mcqs.length > 0) {
       checkPageBreak(60);
-      doc.setFillColor(224, 231, 255); // Indigo-100
+      doc.setFillColor(240, 253, 250); // Teal-50
       doc.roundedRect(margin, yPos, contentWidth, 22, 4, 4, "F");
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
-      doc.setTextColor(55, 48, 163); // Indigo-800
+      doc.setTextColor(17, 94, 89); // Teal-800
       doc.text("PRACTICE MCQS & SOLUTIONS", margin + 10, yPos + 15);
       yPos += 30;
 
-      note.mcqs.forEach((mcq: any, idx: number) => {
+      note.mcqs.forEach(
+        (mcq: { question: string; correctAnswer: string }, idx: number) => {
         checkPageBreak(60);
         const cleanQ = cleanForPdfProse(mcq.question).replace(/`/g, "");
         const cleanAns = cleanForPdfProse(mcq.correctAnswer).replace(/`/g, "");
@@ -588,7 +599,7 @@ export async function GET(
       doc.setFontSize(8);
       doc.setTextColor(148, 163, 184); // Slate-400
       doc.text(
-        `AI Notes Generator  •  Page ${p} of ${totalPages}`,
+        `NoteCraft  •  Page ${p} of ${totalPages}`,
         pageWidth / 2,
         pageHeight - 18,
         { align: "center" }
@@ -608,10 +619,12 @@ export async function GET(
         "Cache-Control": "no-store",
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("PDF generation error:", error);
+    const message =
+      error instanceof Error ? error.message : "Failed to generate PDF document";
     return NextResponse.json(
-      { error: error.message || "Failed to generate PDF document" },
+      { error: message },
       { status: 500 }
     );
   }

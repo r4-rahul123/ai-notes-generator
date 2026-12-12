@@ -1,35 +1,38 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import connectToDatabase from "@/lib/mongoose";
-import User from "@/lib/models/User";
+import { findOrCreateUser } from "@/lib/ensureUser";
 import Note from "@/lib/models/Note";
 import DashboardClient from "@/components/DashboardClient";
+import DatabaseErrorCard from "@/components/DatabaseErrorCard";
 
 export default async function DashboardPage() {
   const { userId: clerkId } = await auth();
   if (!clerkId) redirect("/sign-in");
 
-  await connectToDatabase();
-  let user = await User.findOne({ clerkId });
-  if (!user) {
-    user = await User.create({
-      clerkId,
-      email: "unknown@placeholder.com",
-      credits: 15,
-    });
+  let notes = [];
+  let userCredits = 15;
+
+  try {
+    await connectToDatabase();
+    const user = await findOrCreateUser(clerkId);
+
+    const rawNotes = await Note.find({ userId: user._id })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    // Convert all MongoDB BSON ObjectIds & Dates to 100% plain JSON
+    notes = JSON.parse(JSON.stringify(rawNotes));
+    userCredits = user.credits;
+  } catch (err) {
+    console.error("Dashboard database connection error:", err);
+    return <DatabaseErrorCard title="Unable to Load Study Dashboard" />;
   }
-
-  const rawNotes = await Note.find({ userId: user._id })
-    .sort({ createdAt: -1 })
-    .lean();
-
-  // Convert all MongoDB BSON ObjectIds & Dates to 100% plain JSON
-  const notes = JSON.parse(JSON.stringify(rawNotes));
 
   return (
     <DashboardClient
       initialNotes={notes}
-      userCredits={user.credits}
+      userCredits={userCredits}
     />
   );
 }

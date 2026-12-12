@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import {
   Loader2,
-  Sparkles,
+  GitBranch,
   BookOpen,
   GraduationCap,
   FileText,
@@ -17,17 +17,20 @@ import {
   X,
   CheckCircle,
   FileUp,
-  Brain,
+  Compass,
   Database,
   Award,
+  Coins,
+  ArrowRight,
 } from "lucide-react";
+import { BrandMark } from "@/components/BrandLogo";
 
 type Mode = "topic" | "pdf";
 
 const loadingSteps = [
-  { threshold: 15, label: "Analyzing topic & semantic structure...", icon: Brain },
-  { threshold: 40, label: "Synthesizing comprehensive notes & flashcards...", icon: BookOpen },
-  { threshold: 65, label: "Generating interactive Mermaid flowcharts & diagrams...", icon: Sparkles },
+  { threshold: 15, label: "Analyzing topic & semantic structure...", icon: Compass },
+  { threshold: 40, label: "Synthesizing comprehensive notes & revision points...", icon: BookOpen },
+  { threshold: 65, label: "Generating interactive Mermaid flowcharts & diagrams...", icon: GitBranch },
   { threshold: 85, label: "Formulating examination MCQs with scoring...", icon: Award },
   { threshold: 95, label: "Indexing document chunks into Vector Database (RAG)...", icon: Database },
   { threshold: 100, label: "Notes generated! Finalizing (100%)...", icon: CheckCircle },
@@ -55,6 +58,7 @@ export default function GeneratePage() {
   const [pdfInstructions, setPdfInstructions] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const progressIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const activePollTokenRef = useRef(0);
 
   const suggestions = [
     "Photosynthesis",
@@ -67,6 +71,8 @@ export default function GeneratePage() {
 
   useEffect(() => {
     return () => {
+      // Invalidate any stale in-flight monitor before unmount
+      activePollTokenRef.current += 1;
       if (progressIntervalRef.current) {
         clearInterval(progressIntervalRef.current);
       }
@@ -165,9 +171,9 @@ export default function GeneratePage() {
         });
 
         const rawText = await res.text();
-        let data: any = null;
+        let data: { text?: string; pages?: number; error?: string } | null = null;
         try {
-          data = JSON.parse(rawText);
+          data = JSON.parse(rawText) as { text?: string; pages?: number; error?: string };
         } catch {
           throw new Error("Could not extract text from this PDF. Please ensure it is a text-based PDF.");
         }
@@ -176,8 +182,8 @@ export default function GeneratePage() {
           throw new Error(data?.error || "Failed to parse PDF");
         }
 
-        extractedText = data.text;
-        pages = data.pages || 1;
+        extractedText = data?.text || "";
+        pages = data?.pages || 1;
       }
 
       // Limit to ~14,000 chars for optimal AI note generation
@@ -196,9 +202,9 @@ export default function GeneratePage() {
       if (!pdfLevel) {
         setPdfLevel(classLevel || "College / Undergraduate");
       }
-      toast.success(`PDF parsed! ${pages} pages extracted ✅`);
-    } catch (err: any) {
-      toast.error(err.message || "Failed to read PDF");
+      toast.success(`PDF parsed! ${pages} pages extracted.`);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to read PDF");
       setPdfFile(null);
     } finally {
       setPdfParsing(false);
@@ -235,7 +241,13 @@ export default function GeneratePage() {
     setCurrentStepText("Queuing generation task...");
     
     try {
-      const body: any = {
+      const body: {
+        topic: string;
+        classLevel: string;
+        additionalInstructions: string;
+        pdfContent?: string;
+        pdfFileName?: string;
+      } = {
         topic: finalTopic,
         classLevel: finalLevel,
         additionalInstructions: finalInstructions,
@@ -251,87 +263,124 @@ export default function GeneratePage() {
         body: JSON.stringify(body),
       });
 
-      let data: any = null;
+      let data: { jobId?: string; noteId?: string; error?: string } | null = null;
       try {
         data = await res.json();
       } catch {
         throw new Error("Server returned an unexpected format. Please try again.");
       }
 
-      if (!res.ok) throw new Error(data?.error || "Failed to enqueue note generation");
+      if (!res.ok || !data?.jobId) {
+        throw new Error(data?.error || "Failed to enqueue note generation");
+      }
 
       const jobId = data.jobId;
-      toast.success("Job added to queue! Processing in background...");
+      toast.success("Generating your study notes...");
+
+      // Track current monitor token so stale in-flight polls cannot restore/redirect later
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+      }
+      const pollToken = activePollTokenRef.current + 1;
+      activePollTokenRef.current = pollToken;
 
       // Poll job status
+      let consecutiveErrors = 0;
       const pollInterval = setInterval(async () => {
+        if (activePollTokenRef.current !== pollToken) return;
         try {
           const jobRes = await fetch(`/api/jobs/${jobId}`);
-          const jobData = await jobRes.json();
-          
-          if (jobRes.ok) {
-            setProgress(Math.max(5, jobData.progress || 5));
-            
-            // Map progress to text
-            const stepText = loadingSteps.find((s) => (jobData.progress || 5) <= s.threshold)?.label || "Processing...";
-            setCurrentStepText(stepText);
-            
-            if (jobData.state === "failed") {
+          const jobData = await jobRes.json().catch(() => null);
+          if (activePollTokenRef.current !== pollToken) return;
+
+          if (!jobRes.ok) {
+            consecutiveErrors += 1;
+            if (jobRes.status === 404 || consecutiveErrors >= 3) {
+              activePollTokenRef.current += 1;
               clearInterval(pollInterval);
               setLoading(false);
-              toast.error(`Generation failed: ${jobData.failedReason || "Unknown error"}`);
-              return;
+              toast.error(jobData?.error || "Generation job was interrupted. Please try again.");
             }
+            return;
+          }
 
-            if (jobData.state === "completed" && jobData.result?.noteId) {
-              clearInterval(pollInterval);
-              setProgress(100);
-              setCurrentStepText("Notes generated successfully! Loading notes (100%)...");
-              
-              setTimeout(() => {
-                router.push(`/notes/${jobData.result.noteId}`);
-              }, 600);
-            }
+          consecutiveErrors = 0;
+          setProgress(Math.max(5, jobData?.progress || 5));
+
+          // Map progress to text
+          const stepText = loadingSteps.find((s) => (jobData?.progress || 5) <= s.threshold)?.label || "Processing...";
+          setCurrentStepText(stepText);
+
+          if (jobData?.state === "failed") {
+            activePollTokenRef.current += 1;
+            clearInterval(pollInterval);
+            setLoading(false);
+            toast.error(`Generation failed: ${jobData.failedReason || "Unknown error"}`);
+            return;
+          }
+
+          if (jobData?.state === "completed" && jobData.result?.noteId) {
+            activePollTokenRef.current += 1;
+            clearInterval(pollInterval);
+            setProgress(100);
+            setCurrentStepText("Notes generated successfully! Loading notes (100%)...");
+
+            setTimeout(() => {
+              router.push(`/notes/${jobData.result.noteId}`);
+            }, 600);
           }
         } catch (pollErr) {
+          if (activePollTokenRef.current !== pollToken) return;
           console.error("Polling error:", pollErr);
+          consecutiveErrors += 1;
+          if (consecutiveErrors >= 3) {
+            activePollTokenRef.current += 1;
+            clearInterval(pollInterval);
+            setLoading(false);
+            toast.error("Lost connection while checking generation progress.");
+          }
         }
       }, 2000);
       
       // Clear interval on unmount
       progressIntervalRef.current = pollInterval;
       
-    } catch (error: any) {
-      toast.error(error.message || "Failed to generate notes");
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Failed to generate notes");
       setLoading(false);
       setProgress(0);
     }
   };
 
   return (
-    <div className="min-h-screen py-12 px-4 relative">
+    <div className="min-h-screen py-8 sm:py-12 px-4 relative">
       <div className="max-w-2xl mx-auto">
         {/* Header */}
-        <div className="text-center mb-8 animate-fade-in-up">
-          <div className="inline-flex items-center justify-center w-14 h-14 bg-blue-100 dark:bg-blue-950 rounded-2xl mb-4 shadow-xs">
-            <Sparkles className="h-7 w-7 text-blue-600 dark:text-blue-400" />
+        <div className="text-center mb-7 sm:mb-8 animate-fade-in-up">
+          <div className="inline-flex items-center justify-center mb-4">
+            <BrandMark size={46} />
           </div>
-          <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white">Generate AI Notes</h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-2">
-            Choose a method to generate your structured notes & flashcards
+          <p className="text-xs font-mono uppercase tracking-widest text-teal-700 dark:text-teal-400 font-semibold mb-1.5">
+            Note Studio
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50">
+            Create Study Notes
+          </h1>
+          <p className="text-zinc-600 dark:text-zinc-400 mt-1.5 text-sm">
+            Choose a method to build structured study notes, diagrams, and MCQs
           </p>
         </div>
 
         {/* Mode Toggle */}
-        <div className="flex bg-slate-100 dark:bg-slate-800 rounded-xl p-1 mb-6 animate-scale-in border border-slate-200 dark:border-slate-700">
+        <div className="flex bg-stone-100 dark:bg-[#13151C] rounded-xl p-1 mb-6 animate-scale-in border border-stone-200/90 dark:border-[#252836]">
           <button
             onClick={() => !loading && setMode("topic")}
             disabled={loading}
             suppressHydrationWarning
             className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition-all ${
               mode === "topic"
-                ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
-                : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                ? "bg-white dark:bg-[#1E222D] text-zinc-900 dark:text-white shadow-xs"
+                : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
             }`}
           >
             <BookOpen className="h-4 w-4" />
@@ -343,8 +392,8 @@ export default function GeneratePage() {
             suppressHydrationWarning
             className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition-all ${
               mode === "pdf"
-                ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
-                : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                ? "bg-white dark:bg-[#1E222D] text-zinc-900 dark:text-white shadow-xs"
+                : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
             }`}
           >
             <FileUp className="h-4 w-4" />
@@ -353,20 +402,21 @@ export default function GeneratePage() {
         </div>
 
         {/* Form / Loading Card */}
-        <div className="bg-white dark:bg-white/[0.04] backdrop-blur-xl rounded-2xl border border-slate-200/80 dark:border-white/[0.08] shadow-sm p-6 sm:p-8 animate-scale-in">
+        <div className="bg-white dark:bg-[#13151C] rounded-2xl border border-stone-200/90 dark:border-[#252836] shadow-xs p-6 sm:p-8 animate-scale-in">
           {loading ? (
-            /* 🌟 Simple Minimal Progress Bar & Percentage */
+            /* Clean Minimal Progress Bar & Status */
             <div className="py-12 px-4 space-y-4 text-center animate-fade-in max-w-lg mx-auto">
-              <div className="w-full bg-slate-100 dark:bg-slate-700 h-2.5 rounded-full overflow-hidden p-0.5 border border-slate-200 dark:border-slate-600 shadow-inner">
+              <div className="w-full bg-stone-100 dark:bg-[#1A1D27] h-2.5 rounded-full overflow-hidden p-0.5 border border-stone-200 dark:border-[#252836]">
                 <div
-                  className="h-full bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 rounded-full transition-all duration-300"
+                  className="h-full bg-teal-600 dark:bg-teal-500 rounded-full transition-all duration-300"
                   style={{ width: `${progress}%` }}
                 />
               </div>
 
-              <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 font-mono">
-                {progress}%
-              </p>
+              <div className="flex items-center justify-between text-xs font-mono text-zinc-600 dark:text-zinc-300">
+                <span>{currentStepText}</span>
+                <span className="font-semibold">{progress}%</span>
+              </div>
             </div>
           ) : (
             <form onSubmit={handleGenerate} className="space-y-6">
@@ -376,9 +426,9 @@ export default function GeneratePage() {
                   <div className="space-y-2">
                     <Label
                       htmlFor="topic"
-                      className="flex items-center gap-2 text-slate-700 dark:text-slate-200 font-medium"
+                      className="flex items-center gap-2 text-zinc-700 dark:text-zinc-200 font-medium"
                     >
-                      <BookOpen className="h-4 w-4 text-blue-600" /> Topic *
+                      <BookOpen className="h-4 w-4 text-teal-700 dark:text-teal-400" /> Topic *
                     </Label>
                     <Input
                       id="topic"
@@ -386,7 +436,7 @@ export default function GeneratePage() {
                       value={topic}
                       onChange={(e) => setTopic(e.target.value)}
                       disabled={loading}
-                      className="dark:bg-slate-700 dark:border-slate-600 dark:text-white dark:placeholder-slate-400"
+                      className="bg-stone-50 dark:bg-[#1A1D27] border-stone-200 dark:border-[#252836] dark:text-white dark:placeholder-zinc-500"
                     />
                     <div className="flex flex-wrap gap-2 pt-1">
                       {suggestions.map((s) => (
@@ -395,7 +445,7 @@ export default function GeneratePage() {
                           type="button"
                           onClick={() => setTopic(s)}
                           suppressHydrationWarning
-                          className="text-xs px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-700 dark:hover:text-blue-300 border border-slate-200 dark:border-slate-600 transition-colors"
+                          className="text-xs px-3 py-1 rounded-full bg-stone-100 dark:bg-[#1A1D27] text-zinc-600 dark:text-zinc-300 hover:bg-teal-50 dark:hover:bg-teal-950/40 hover:text-teal-700 dark:hover:text-teal-300 border border-stone-200 dark:border-[#252836] transition-colors"
                         >
                           {s}
                         </button>
@@ -406,9 +456,9 @@ export default function GeneratePage() {
                   <div className="space-y-2">
                     <Label
                       htmlFor="classLevel"
-                      className="flex items-center gap-2 text-slate-700 dark:text-slate-200 font-medium"
+                      className="flex items-center gap-2 text-zinc-700 dark:text-zinc-200 font-medium"
                     >
-                      <GraduationCap className="h-4 w-4 text-blue-600" /> Class / Level *
+                      <GraduationCap className="h-4 w-4 text-teal-700 dark:text-teal-400" /> Class / Level *
                     </Label>
                     <Input
                       id="classLevel"
@@ -416,14 +466,14 @@ export default function GeneratePage() {
                       value={classLevel}
                       onChange={(e) => setClassLevel(e.target.value)}
                       disabled={loading}
-                      className="dark:bg-slate-700 dark:border-slate-600 dark:text-white dark:placeholder-slate-400"
+                      className="bg-stone-50 dark:bg-[#1A1D27] border-stone-200 dark:border-[#252836] dark:text-white dark:placeholder-zinc-500"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="instructions" className="text-slate-700 dark:text-slate-200 font-medium">
+                    <Label htmlFor="instructions" className="text-zinc-700 dark:text-zinc-200 font-medium">
                       Additional Instructions{" "}
-                      <span className="text-slate-400 font-normal">(Optional)</span>
+                      <span className="text-zinc-400 font-normal">(Optional)</span>
                     </Label>
                     <Textarea
                       id="instructions"
@@ -432,7 +482,7 @@ export default function GeneratePage() {
                       onChange={(e) => setAdditionalInstructions(e.target.value)}
                       disabled={loading}
                       rows={3}
-                      className="dark:bg-slate-700 dark:border-slate-600 dark:text-white dark:placeholder-slate-400"
+                      className="bg-stone-50 dark:bg-[#1A1D27] border-stone-200 dark:border-[#252836] dark:text-white dark:placeholder-zinc-500"
                     />
                   </div>
                 </>
@@ -445,14 +495,14 @@ export default function GeneratePage() {
                   {!pdfFile ? (
                     <div
                       onClick={() => fileInputRef.current?.click()}
-                      className="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-xl p-10 text-center cursor-pointer hover:border-blue-400 dark:hover:border-blue-500 hover:bg-blue-50/30 dark:hover:bg-blue-950/20 transition-all group"
+                      className="border-2 border-dashed border-stone-300 dark:border-[#252836] rounded-xl p-6 sm:p-10 text-center cursor-pointer hover:border-teal-500 dark:hover:border-teal-500 hover:bg-teal-50/40 dark:hover:bg-[#171A23] transition-all group"
                     >
-                      <Upload className="h-10 w-10 text-slate-400 dark:text-slate-500 mx-auto mb-3 group-hover:text-blue-500 transition-colors" />
-                      <p className="font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      <Upload className="h-9 w-9 sm:h-10 sm:w-10 text-zinc-400 dark:text-zinc-500 mx-auto mb-3 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors" />
+                      <p className="font-semibold text-zinc-800 dark:text-zinc-200 mb-1 text-sm sm:text-base">
                         Click to upload PDF / Textbook
                       </p>
-                      <p className="text-sm text-slate-400 dark:text-slate-500">
-                        Max 10MB · Auto-indexes into Vector Database
+                      <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
+                        Max 15MB · Indexed automatically for in-note Q&amp;A
                       </p>
                       <input
                         ref={fileInputRef}
@@ -464,30 +514,30 @@ export default function GeneratePage() {
                     </div>
                   ) : (
                     <div
-                      className={`rounded-xl border p-4 ${
+                      className={`rounded-xl border p-3.5 sm:p-4 ${
                         pdfText
-                          ? "bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800"
-                          : "bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600"
+                          ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800"
+                          : "bg-stone-50 dark:bg-[#1A1D27] border-stone-200 dark:border-[#252836]"
                       }`}
                     >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
                           {pdfParsing ? (
-                            <Loader2 className="h-8 w-8 text-blue-500 animate-spin" />
+                            <Loader2 className="h-7 w-7 text-teal-600 dark:text-teal-400 animate-spin shrink-0" />
                           ) : pdfText ? (
-                            <CheckCircle className="h-8 w-8 text-green-500" />
+                            <CheckCircle className="h-7 w-7 text-emerald-600 dark:text-emerald-400 shrink-0" />
                           ) : (
-                            <FileText className="h-8 w-8 text-slate-400" />
+                            <FileText className="h-7 w-7 text-zinc-400 shrink-0" />
                           )}
-                          <div>
-                            <p className="font-semibold text-sm text-slate-800 dark:text-slate-200 truncate max-w-[220px]">
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold text-sm text-zinc-900 dark:text-zinc-100 truncate">
                               {pdfFile.name}
                             </p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                            <p className="text-xs text-zinc-500 dark:text-zinc-400">
                               {pdfParsing
-                                ? "Extracting text & preparing chunks..."
+                                ? "Extracting text & preparing sections..."
                                 : pdfText
-                                ? `✅ ${pdfPages} pages extracted successfully`
+                                ? `${pdfPages} pages extracted cleanly`
                                 : "Processing..."}
                             </p>
                           </div>
@@ -495,44 +545,45 @@ export default function GeneratePage() {
                         <button
                           type="button"
                           onClick={removePdf}
-                          className="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
+                          aria-label="Remove PDF"
+                          className="p-2 rounded-lg hover:bg-stone-200 dark:hover:bg-[#252836] transition-colors shrink-0 cursor-pointer"
                         >
-                          <X className="h-4 w-4 text-slate-500 dark:text-slate-400" />
+                          <X className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
                         </button>
                       </div>
                     </div>
                   )}
 
                   <div className="space-y-2">
-                    <Label className="flex items-center gap-2 text-slate-700 dark:text-slate-200 font-medium">
-                      <BookOpen className="h-4 w-4 text-blue-600" /> Topic / Focus Area *
+                    <Label className="flex items-center gap-2 text-zinc-700 dark:text-zinc-200 font-medium">
+                      <BookOpen className="h-4 w-4 text-teal-700 dark:text-teal-400" /> Topic / Focus Area *
                     </Label>
                     <Input
                       placeholder="What topic should notes focus on from this PDF?"
                       value={pdfTopic}
                       onChange={(e) => setPdfTopic(e.target.value)}
                       disabled={loading}
-                      className="dark:bg-slate-700 dark:border-slate-600 dark:text-white dark:placeholder-slate-400"
+                      className="bg-stone-50 dark:bg-[#1A1D27] border-stone-200 dark:border-[#252836] dark:text-white dark:placeholder-zinc-500"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="flex items-center gap-2 text-slate-700 dark:text-slate-200 font-medium">
-                      <GraduationCap className="h-4 w-4 text-blue-600" /> Class / Level *
+                    <Label className="flex items-center gap-2 text-zinc-700 dark:text-zinc-200 font-medium">
+                      <GraduationCap className="h-4 w-4 text-teal-700 dark:text-teal-400" /> Class / Level *
                     </Label>
                     <Input
                       placeholder="e.g. 12th Grade, B.Tech, MBA"
                       value={pdfLevel}
                       onChange={(e) => setPdfLevel(e.target.value)}
                       disabled={loading}
-                      className="dark:bg-slate-700 dark:border-slate-600 dark:text-white dark:placeholder-slate-400"
+                      className="bg-stone-50 dark:bg-[#1A1D27] border-stone-200 dark:border-[#252836] dark:text-white dark:placeholder-zinc-500"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-slate-700 dark:text-slate-200 font-medium">
+                    <Label className="text-zinc-700 dark:text-zinc-200 font-medium">
                       Additional Instructions{" "}
-                      <span className="text-slate-400 font-normal">(Optional)</span>
+                      <span className="text-zinc-400 font-normal">(Optional)</span>
                     </Label>
                     <Textarea
                       placeholder="Summarize Chapter 3, focus on formulas, ignore examples..."
@@ -540,25 +591,29 @@ export default function GeneratePage() {
                       onChange={(e) => setPdfInstructions(e.target.value)}
                       disabled={loading}
                       rows={2}
-                      className="dark:bg-slate-700 dark:border-slate-600 dark:text-white dark:placeholder-slate-400"
+                      className="bg-stone-50 dark:bg-[#1A1D27] border-stone-200 dark:border-[#252836] dark:text-white dark:placeholder-zinc-500"
                     />
                   </div>
                 </>
               )}
 
               {/* Credit Notice */}
-              <div className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 rounded-xl border border-amber-200 dark:border-amber-800">
-                <Sparkles className="h-4 w-4 flex-shrink-0" />
-                This will use <strong className="mx-1">1 credit</strong> from your account.
+              <div className="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-950/30 px-4 py-3 rounded-xl border border-amber-200/90 dark:border-amber-800/70">
+                <Coins className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span>
+                  This will use <strong>1 credit</strong> from your account.
+                </span>
               </div>
 
               <Button
                 type="submit"
-                className="w-full h-12 text-base font-semibold shadow-lg shadow-blue-500/20 hover:shadow-blue-500/30 transition-shadow bg-blue-600 hover:bg-blue-700 text-white rounded-xl"
+                className="w-full h-12 text-base font-semibold bg-teal-700 hover:bg-teal-800 dark:bg-teal-500 dark:hover:bg-teal-400 dark:text-zinc-950 text-white rounded-xl shadow-xs gap-2"
                 disabled={loading || (mode === "pdf" && pdfParsing)}
               >
-                <Sparkles className="mr-2 h-5 w-5" />
-                {mode === "pdf" ? "Generate Notes from PDF (with RAG)" : "Generate Notes"}
+                <span>
+                  {mode === "pdf" ? "Create Notes from PDF" : "Create Study Notes"}
+                </span>
+                <ArrowRight className="h-4 w-4" />
               </Button>
             </form>
           )}
@@ -566,14 +621,14 @@ export default function GeneratePage() {
 
         {/* Info box for PDF mode */}
         {mode === "pdf" && !loading && (
-          <div className="mt-4 bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900 rounded-xl p-4 text-sm text-blue-700 dark:text-blue-300 animate-fade-in">
+          <div className="mt-4 bg-teal-50/70 dark:bg-[#13151C] border border-teal-200/70 dark:border-[#252836] rounded-xl p-4 text-sm text-teal-800 dark:text-teal-300 animate-fade-in">
             <p className="font-semibold mb-1 flex items-center gap-1.5">
-              <Database className="h-4 w-4 text-blue-600 dark:text-blue-400" /> Vector Indexed RAG Enabled:
+              <Database className="h-4 w-4 text-teal-700 dark:text-teal-400" /> Section Indexing Included:
             </p>
-            <ul className="space-y-1 text-blue-600 dark:text-blue-400 text-xs">
-              <li>• Text extracted & split into semantic vector chunks</li>
-              <li>• Embeddings stored in Vector DB for high-precision AI chatbot queries</li>
-              <li>• Works great with textbooks, lecture notes, and research papers</li>
+            <ul className="space-y-1 text-teal-700 dark:text-zinc-400 text-xs">
+              <li>• Extracts textbook sections cleanly in your browser</li>
+              <li>• Indexes chapters so in-note Q&amp;A answers questions from your document sections</li>
+              <li>• Works great with textbooks, lecture slides, and research papers</li>
             </ul>
           </div>
         )}

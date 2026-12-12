@@ -46,10 +46,10 @@ FORMATTING & CONTENT INSTRUCTIONS:
     const answer = response.text?.trim() || "No answer generated.";
 
     return NextResponse.json({ success: true, answer });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Answer question API error:", error);
     return NextResponse.json(
-      { error: error.message || "Failed to generate answer" },
+      { error: "Failed to generate answer" },
       { status: 500 }
     );
   }

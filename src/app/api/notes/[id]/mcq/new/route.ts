@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import connectToDatabase from "@/lib/mongoose";
 import Note from "@/lib/models/Note";
+import { findOrCreateUser } from "@/lib/ensureUser";
+import mongoose from "mongoose";
 import { generateWithFallback } from "@/lib/gemini";
 import { parseAiJson } from "@/lib/parseAiJson";
 
@@ -16,11 +18,18 @@ export async function POST(
     }
 
     const { id } = await params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ error: "Note not found" }, { status: 404 });
+    }
     await connectToDatabase();
 
+    const user = await findOrCreateUser(clerkId);
     const note = await Note.findById(id);
     if (!note) {
       return NextResponse.json({ error: "Note not found" }, { status: 404 });
+    }
+    if (note.userId.toString() !== user._id.toString()) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const attemptsCount = note.quizAttempts?.length || 0;
@@ -32,14 +41,16 @@ export async function POST(
     }
 
     // Collect past questions so Gemini avoids repeating identical questions
+    interface QuestionItem { question: string }
+    interface AttemptRecord { mcqs?: QuestionItem[] }
     const previousQuestions: string[] = [];
     if (note.mcqs && Array.isArray(note.mcqs)) {
-      note.mcqs.forEach((m: any) => previousQuestions.push(m.question));
+      note.mcqs.forEach((m: QuestionItem) => previousQuestions.push(m.question));
     }
     if (note.quizAttempts && Array.isArray(note.quizAttempts)) {
-      note.quizAttempts.forEach((att: any) => {
+      note.quizAttempts.forEach((att: AttemptRecord) => {
         if (att.mcqs && Array.isArray(att.mcqs)) {
-          att.mcqs.forEach((m: any) => previousQuestions.push(m.question));
+          att.mcqs.forEach((m: QuestionItem) => previousQuestions.push(m.question));
         }
       });
     }
@@ -58,9 +69,9 @@ REQUIREMENTS:
 - Generate 5-6 fresh, diverse, high-quality MCQs (conceptual, scenario-based, analytical).
 - Each question must have exactly 4 options.
 - The "correctAnswer" string must EXACTLY match one of the options.
-- In questions and options, wrap inline math in \\\\( ... \\\\) and display math in \\\\[ ... \\\\]. Never emit bare LaTeX or use dollar signs.
-- Every math span must open and close with the SAME delimiter: \\\\( closes with \\\\) and \\\\[ closes with \\\\]. Never mix styles or leave a span unclosed.
-- Because the response is raw JSON, escape every LaTeX backslash as a double backslash. Example raw JSON string: "\\\\(x = \\\\frac{1}{2}\\\\)".
+- In BOTH questions and EVERY option string, ALWAYS wrap every math symbol or formula in single-dollar $ ... $ delimiters (even if the entire option is one formula, e.g. "$S_{c/o} = \\\\frac{a}{b}$"). Never output bare LaTeX without $, and never use block $$ ... $$ or \\[ ... \\] delimiters inside options.
+- Every math span must open and close cleanly with matching $ delimiters.
+- Because the response is raw JSON, escape every LaTeX backslash as a double backslash. Example raw JSON string: "$x = \\\\frac{1}{2}$".
 - Return ONLY valid RAW JSON matching this structure:
 {
   "mcqs": [
@@ -82,7 +93,9 @@ REQUIREMENTS:
     const rawText = response.text;
     if (!rawText) throw new Error("Empty response from AI");
 
-    const parsed = parseAiJson<{ mcqs: any[] }>(rawText);
+    const parsed = parseAiJson<{
+      mcqs: Array<{ question: string; options: string[]; correctAnswer: string }>;
+    }>(rawText);
 
     if (!parsed.mcqs || !Array.isArray(parsed.mcqs) || parsed.mcqs.length === 0) {
       throw new Error("No MCQs generated in response.");
@@ -94,10 +107,10 @@ REQUIREMENTS:
       attemptNumber: attemptsCount + 1,
       maxAttempts: 5,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Generate new MCQs error:", error);
     return NextResponse.json(
-      { error: error.message || "Failed to generate new MCQs" },
+      { error: "Failed to generate new MCQs" },
       { status: 500 }
     );
   }
